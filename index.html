@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KDKMP Gajahrejo — Kontrol Pembelian</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--red:#b51225;--red2:#8f0d1c;--pink:#fff1f2;--ink:#202124;--muted:#687078;--line:#e7e7e7;--bg:#f7f7f8}
+*{box-sizing:border-box}body{margin:0;font:15px system-ui,Arial;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,var(--red2),var(--red));color:white;padding:18px max(18px,calc((100% - 1050px)/2));display:flex;align-items:center;gap:14px}
+.logo{width:54px;height:54px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:19px}
+header h1{font-size:18px;margin:0}header p{margin:3px 0 0;font-size:12px;opacity:.9}
+main{max-width:1050px;margin:22px auto;padding:0 14px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #00000008}
+h2{font-size:18px;margin:0 0 14px}.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}input,select{width:100%;padding:12px;border:1px solid #d6d6d6;border-radius:9px;font:inherit;background:white}
+button{border:0;border-radius:9px;background:var(--red);color:white;padding:12px 16px;font-weight:700;cursor:pointer}button.secondary{background:#f1f1f1;color:#222}button.danger{background:#8f0d1c}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none!important}.status{padding:12px;border-radius:10px;margin-top:12px;background:var(--pink);border:1px solid #ffd2d7}.ok{background:#edfff3;border-color:#b9edc9}.bad{background:#fff0f0;border-color:#ffc7c7}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{background:white;color:var(--red);border:1px solid #e5b9bf}.tab.active{background:var(--red);color:white}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#fff7f8}
+#notice{margin:12px 0}.right{margin-left:auto}.topline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){main{margin:12px auto}.card{padding:14px}header{padding:14px}.logo{width:46px;height:46px}}
+</style>
+</head>
+<body>
+<header><div class="logo">KP</div><div><h1>KDKMP GAJAHREJO</h1><p>Sistem Kontrol Pembelian • Merah Putih</p></div></header>
+<main>
+<section id="setup" class="card hidden">
+<h2>Konfigurasi aplikasi</h2><p class="muted">Masukkan Project URL dan anon/public key dari Supabase. Konfigurasi ini disimpan di browser perangkat ini.</p>
+<label>Supabase Project URL</label><input id="projectUrl" placeholder="https://xxxx.supabase.co">
+<label>Supabase anon/public key</label><input id="anonKey" placeholder="eyJ...">
+<div class="actions"><button id="saveConfig">Simpan konfigurasi</button></div>
+</section>
+<section id="login" class="card hidden">
+<h2>Login petugas</h2><p class="muted">Gunakan akun pribadi yang dibuat oleh manager.</p>
+<label>Email</label><input id="email" type="email" autocomplete="username">
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions"><button id="loginBtn">Masuk</button><button class="secondary" id="showSetup">Pengaturan koneksi</button></div>
+</section>
+<section id="app" class="hidden">
+<div class="card topline"><div><b id="who"></b><div class="muted" id="role"></div></div><button class="secondary right" id="logout">Keluar</button></div>
+<nav><button class="tab active" data-tab="purchase">Pembelian</button><button class="tab" data-tab="history">Riwayat Transaksi</button><button class="tab hidden" id="managerTab" data-tab="users">Kelola Kasir</button></nav>
+<section id="purchase" class="card">
+<h2>Catat pembelian</h2>
+<div class="grid">
+<div><label>Jenis barang</label><select id="item"><option value="LPG 3 Kg">LPG 3 Kg — maks. 1 tabung / KK / 7 hari</option><option value="Minyak Kita">Minyak Kita — maks. 2 liter / KK / 3 hari</option></select></div>
+<div><label>NIK pembeli</label><input id="nik" inputmode="numeric" maxlength="16" placeholder="16 digit NIK"></div>
+<div><label>Nomor KK</label><input id="kk" inputmode="numeric" maxlength="16" placeholder="16 digit nomor KK"></div>
+<div><label>Nama pembeli (opsional)</label><input id="buyerName" placeholder="Nama sesuai identitas"></div>
+<div><label>Jumlah</label><input id="qty" type="number" min="1" step="1" value="1"></div>
+</div>
+<p class="muted">Kuota dihitung berdasarkan Nomor KK. LPG menggunakan batas 1 tabung per 7×24 jam. Minyak Kita menggunakan batas kumulatif 2 liter per 72 jam.</p>
+<div class="actions"><button id="checkBtn">Periksa kuota</button><button id="savePurchase" disabled>Simpan transaksi</button></div>
+<div id="checkResult"></div><div id="notice" class="muted"></div>
+</section>
+<section id="history" class="card hidden"><div class="topline"><h2>Riwayat transaksi</h2><button class="secondary right" id="refreshHistory">Muat ulang</button></div><div class="grid"><div><label>Filter barang</label><select id="filterItem"><option value="">Semua barang</option><option>LPG 3 Kg</option><option>Minyak Kita</option></select></div><div><label>Cari NIK / KK / nama</label><input id="searchHistory" placeholder="Ketik untuk mencari"></div></div><div style="overflow:auto;margin-top:14px"><table><thead><tr><th>Waktu</th><th>Barang</th><th>Nama</th><th>NIK</th><th>KK</th><th>Jumlah</th><th>Petugas</th></tr></thead><tbody id="historyRows"><tr><td colspan="7">Belum dimuat.</td></tr></tbody></table></div></section>
+<section id="users" class="card hidden"><h2>Kelola akun kasir</h2><p class="muted">Pembuatan akun kasir dilakukan melalui fungsi server yang aman. Setelah Edge Function dipasang, form pembuatan akun akan tersedia pada tahap berikutnya. Jangan pernah menaruh service_role key di halaman web.</p><div class="status">Untuk tahap awal, manager membuat akun pertama melalui Supabase Authentication → Users. Setelah itu jalankan SQL pengaturan role manager pada README.</div></section>
+</section>
+<div id="globalMessage" class="muted"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let sb=null, user=null, profile=null, allowed=false;
+function msg(t,cls=''){ $('globalMessage').className=cls; $('globalMessage').textContent=t; }
+function config(){return {url:localStorage.getItem('kdkmp_url'),key:localStorage.getItem('kdkmp_key')}}
+function init(){
+ const c=config();
+ if(!c.url||!c.key){$('setup').classList.remove('hidden');return;}
+ sb=window.supabase.createClient(c.url,c.key);
+ $('login').classList.remove('hidden');
+ sb.auth.getSession().then(({data})=>{if(data.session) loadUser();});
+}
+$('saveConfig').onclick=()=>{localStorage.setItem('kdkmp_url',$('projectUrl').value.trim());localStorage.setItem('kdkmp_key',$('anonKey').value.trim());location.reload()};
+$('showSetup').onclick=()=>{$('setup').classList.toggle('hidden');$('projectUrl').value=config().url||'';$('anonKey').value=config().key||''};
+$('loginBtn').onclick=async()=>{
+ msg('Memeriksa akun...');
+ const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){msg(error.message,'bad');return;} await loadUser();
+};
+async function loadUser(){
+ const {data:{user:u}}=await sb.auth.getUser(); user=u;
+ if(!user){$('login').classList.remove('hidden');return;}
+ const {data:p,error}=await sb.from('profiles').select('display_name,role,active').eq('id',user.id).single();
+ if(error||!p||!p.active){msg('Akun belum memiliki profil aktif. Hubungi manager.','bad');await sb.auth.signOut();return;}
+ profile=p; $('login').classList.add('hidden');$('setup').classList.add('hidden');$('app').classList.remove('hidden');
+ $('who').textContent=p.display_name||user.email; $('role').textContent=p.role==='manager'?'Manager':'Kasir';
+ $('managerTab').classList.toggle('hidden',p.role!=='manager'); msg('');
+}
+$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
+ ['purchase','history','users'].forEach(x=>$(x).classList.toggle('hidden',x!==b.dataset.tab));
+ if(b.dataset.tab==='history') loadHistory();
+});
+function validateIdentity(){return /^\d{16}$/.test($('nik').value.trim())&&/^\d{16}$/.test($('kk').value.trim())}
+$('checkBtn').onclick=async()=>{
+ $('savePurchase').disabled=true;$('checkResult').innerHTML='';
+ if(!validateIdentity()){msg('NIK dan nomor KK harus masing-masing 16 digit.','bad');return;}
+ const item=$('item').value, qty=Number($('qty').value);
+ if(!Number.isFinite(qty)||qty<=0){msg('Jumlah harus lebih dari 0.','bad');return;}
+ if(item==='LPG 3 Kg'&&qty!==1){msg('LPG dibatasi 1 tabung per transaksi.','bad');return;}
+ if(item==='Minyak Kita'&&(!Number.isInteger(qty)||qty>2)){msg('Minyak Kita maksimal 2 liter per transaksi.','bad');return;}
+ const {data,error}=await sb.rpc('check_purchase_quota',{p_kk:$('kk').value.trim(),p_item:item,p_qty:qty});
+ if(error){msg(error.message,'bad');return;}
+ const ok=data.allowed;
+ $('checkResult').innerHTML=`<div class="status ${ok?'ok':'bad'}"><b>${ok?'KUOTA TERSEDIA':'PEMBELIAN DITOLAK'}</b><br>${data.message}</div>`;
+ $('savePurchase').disabled=!ok; allowed=ok; msg('');
+};
+$('savePurchase').onclick=async()=>{
+ if(!allowed)return;
+ $('savePurchase').disabled=true;
+ const {data,error}=await sb.rpc('record_purchase',{p_nik:$('nik').value.trim(),p_kk:$('kk').value.trim(),p_name:$('buyerName').value.trim()||null,p_item:$('item').value,p_qty:Number($('qty').value)});
+ if(error){msg(error.message,'bad');return;}
+ $('checkResult').innerHTML=`<div class="status ok"><b>TRANSAKSI TERSIMPAN</b><br>${data.message||'Pembelian berhasil dicatat.'}</div>`;
+ $('nik').value='';$('kk').value='';$('buyerName').value='';$('qty').value=1;allowed=false;msg('');
+};
+async function loadHistory(){
+ $('historyRows').innerHTML='<tr><td colspan="7">Memuat...</td></tr>';
+ const {data,error}=await sb.from('purchases').select('created_at,item,buyer_name,nik,kk,quantity,profiles(display_name)').order('created_at',{ascending:false}).limit(500);
+ if(error){$('historyRows').innerHTML=`<tr><td colspan="7">${error.message}</td></tr>`;return;}
+ const f=$('filterItem').value, q=$('searchHistory').value.toLowerCase();
+ const rows=(data||[]).filter(r=>(!f||r.item===f)&&[r.nik,r.kk,r.buyer_name].join(' ').toLowerCase().includes(q));
+ $('historyRows').innerHTML=rows.map(r=>`<tr><td>${new Date(r.created_at).toLocaleString('id-ID')}</td><td>${esc(r.item)}</td><td>${esc(r.buyer_name||'-')}</td><td>${esc(r.nik)}</td><td>${esc(r.kk)}</td><td>${r.quantity}</td><td>${esc(r.profiles?.display_name||'-')}</td></tr>`).join('')||'<tr><td colspan="7">Tidak ada transaksi.</td></tr>';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('refreshHistory').onclick=loadHistory;$('filterItem').onchange=loadHistory;$('searchHistory').oninput=loadHistory;
+init();
+</script>
+</body></html>
