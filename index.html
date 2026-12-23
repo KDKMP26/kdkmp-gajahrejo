@@ -1,70 +1,12 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KDKMP Gajahrejo</title>
-  <style>
-    body { font-family: sans-serif; max-width: 480px; margin: 40px auto; padding: 16px; }
-    input, button { width: 100%; padding: 10px; margin: 6px 0; box-sizing: border-box; }
-    .hidden { display: none; }
-    #status { margin-top: 10px; font-weight: bold; }
-  </style>
-</head>
-<body>
-  <h2>KDKMP Gajahrejo</h2>
-
-  <div id="loginBox">
-    <input type="text" id="username" placeholder="Username">
-    <input type="password" id="password" placeholder="Password">
-    <button onclick="login()">Login</button>
-  </div>
-
-  <div id="appBox" class="hidden">
-    <p>Login sebagai: <strong id="roleLabel"></strong></p>
-    <input type="text" id="nama" placeholder="Nama / Item">
-    <input type="text" id="keterangan" placeholder="Keterangan">
-    <button onclick="kirimData()">Simpan ke Spreadsheet</button>
-  </div>
-
-  <div id="status"></div>
-  
-  <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbwsJVz9xCmW_iKG7guEo0jDmSeXKdPzWZmhE6dF3ZhUzcM1ADj1QsHoB202YgR0Fcz-/exec";
-    async function callApi(payload) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      return res.json();
-    }
-
-    async function login() {
-      const username = document.getElementById("username").value;
-      const password = document.getElementById("password").value;
-      const statusEl = document.getElementById("status");
-      statusEl.textContent = "Memproses login...";
-
-      const result = await callApi({ action: "login", username, password });
-      if (result.status === "success") {
-        document.getElementById("loginBox").classList.add("hidden");
-        document.getElementById("appBox").classList.remove("hidden");
-        document.getElementById("roleLabel").textContent = result.role;
-        statusEl.textContent = "Login berhasil.";
-      } else {
-        statusEl.textContent = result.message;
-      }
-    }
-
-    async function kirimData() {
-      const nama = document.getElementById("nama").value;
-      const keterangan = document.getElementById("keterangan").value;
-      const statusEl = document.getElementById("status");
-      statusEl.textContent = "Menyimpan data...";
-
-      const result = await callApi({ action: "tambah", nama, keterangan });
-      statusEl.textContent = result.message;
-    }
-  </script>
-</body>
-</html>
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#b42318"><meta name="description" content="Aplikasi KDKMP Gajahrejo"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css"><title>KDKMP Gajahrejo</title></head><body>
+<header><div class="brand"><div class="mark">K</div><div><b>KDKMP GAJAHREJO</b><small>Sistem Layanan & Transaksi Koperasi</small></div></div><button id="installBtn" class="outline hidden">Pasang Aplikasi</button></header>
+<main>
+<section id="loginView" class="panel narrow"><h1>Masuk Aplikasi</h1><p class="muted">Gunakan akun yang terdaftar di database koperasi.</p><label>Username<input id="username" autocomplete="username" value="admin"></label><label>Password<input id="password" type="password" autocomplete="current-password" placeholder="Masukkan password"></label><button id="loginBtn" class="primary full">Masuk</button><p id="loginMsg" class="msg"></p><p class="hint">Pastikan koneksi internet aktif untuk login dan sinkronisasi.</p></section>
+<section id="appView" class="hidden">
+<div class="welcome"><div><span class="muted">Selamat datang,</span><h1 id="userName">Admin</h1></div><button id="logoutBtn" class="outline">Keluar</button></div>
+<div class="stats"><div class="stat"><small>Transaksi hari ini</small><b id="statCount">0</b></div><div class="stat"><small>LPG 3 Kg hari ini</small><b id="statLpg">0</b></div><div class="stat"><small>Minyak Kita hari ini</small><b id="statOil">0</b></div></div>
+<nav class="tabs"><button data-tab="purchase" class="active">Transaksi</button><button data-tab="history">Riwayat</button><button data-tab="settings" id="settingsTab" class="hidden">Pengaturan</button></nav>
+<section id="purchaseTab" class="panel"><h2>Catat Pembelian</h2><label>Jenis produk<select id="product"><option>LPG 3 KG</option><option>MINYAK KITA</option></select></label><div class="grid"><label>Nomor KK<input id="kk" inputmode="numeric" maxlength="16" placeholder="16 digit"></label><label>NIK<input id="nik" inputmode="numeric" maxlength="16" placeholder="16 digit"></label></div><label>Nama pembeli<input id="customerName" placeholder="Nama sesuai KTP"></label><div class="scanbox"><b>Bantuan Scan KTP & KK (OCR)</b><p class="hint">Pilih foto KTP dan KK secara terpisah. Hasil OCR harus diperiksa sebelum transaksi disimpan.</p><div class="grid"><label>Foto KTP<input id="ktpPhoto" type="file" accept="image/*" capture="environment"></label><label>Foto KK<input id="kkPhoto" type="file" accept="image/*" capture="environment"></label></div><button type="button" id="scanBtn" class="secondary">Baca Foto KTP & KK</button><span id="ocrMsg" class="msg"></span></div><div class="grid"><label>Jumlah<input id="qty" type="number" min="1" value="1"></label><label>Kasir<input id="cashier" disabled></label></div><button id="saveTx" class="primary full">Simpan Transaksi</button><p id="txMsg" class="msg"></p><p class="hint">Pemeriksaan batas pembelian dilakukan berdasarkan nomor KK dan riwayat pada database aktif.</p></section>
+<section id="historyTab" class="panel hidden"><h2>Riwayat Transaksi</h2><div class="grid"><label>Dari tanggal<input type="date" id="fromDate"></label><label>Sampai tanggal<input type="date" id="toDate"></label></div><button id="loadHistory" class="secondary">Muat Riwayat</button><div class="tablewrap"><table><thead><tr><th>Waktu</th><th>Produk</th><th>KK</th><th>Nama</th><th>Qty</th></tr></thead><tbody id="historyRows"><tr><td colspan="5">Belum dimuat.</td></tr></tbody></table></div></section>
+<section id="settingsTabPanel" class="panel hidden"><h2>Pengaturan Database</h2><div class="alert">Hanya akun SUPERADMIN yang dapat mengganti database. Pastikan Spreadsheet tujuan sudah dibagikan dengan akses Editor kepada akun Google yang menjalankan Apps Script.</div><label>Link Google Spreadsheet<input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."></label><button id="testDb" class="secondary">Uji Koneksi</button><button id="saveDb" class="primary">Simpan Database</button><p id="dbMsg" class="msg"></p><hr><h3>Aturan pembelian</h3><div class="grid"><label>Jeda LPG (hari)<input id="lpgDays" type="number" min="1" max="90"></label><label>Batas LPG (tabung)<input id="lpgLimit" type="number" min="1" max="90"></label><label>Jeda Minyak (hari)<input id="oilDays" type="number" min="1" max="90"></label><label>Batas Minyak (pouch)<input id="oilLimit" type="number" min="1" max="90"></label></div><button id="saveRules" class="secondary">Simpan Aturan</button><p id="rulesMsg" class="msg"></p><hr><h3>Ganti password</h3><label>Password lama<input id="oldPass" type="password"></label><label>Password baru<input id="newPass" type="password"></label><button id="changePass" class="secondary">Ubah Password</button><p id="passMsg" class="msg"></p></section>
+</section></main><footer>© KDKMP Gajahrejo · Data tersimpan di Google Spreadsheet koperasi</footer><div id="transport" class="hidden"></div><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script><script src="config.js"></script><script src="app.js"></script></body></html>
