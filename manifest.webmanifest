@@ -1,0 +1,16 @@
+{
+  "id": ".",
+  "name": "KDKMP Gajahrejo",
+  "short_name": "KDKMP Gajahrejo",
+  "description": "Aplikasi layanan dan pencatatan transaksi KDKMP Gajahrejo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f8",
+  "theme_color": "#b42318",
+  "orientation": "portrait",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}
