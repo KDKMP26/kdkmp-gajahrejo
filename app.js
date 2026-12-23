@@ -1,20 +1,172 @@
-const $=id=>document.getElementById(id);let token='',user=null,installPrompt=null;
-function msg(id,s,err=false){$(id).textContent=s;$(id).style.color=err?'#b42318':'#18794e';}
-function api(action,data={}){return new Promise((resolve,reject)=>{const url=window.KDKMP_CONFIG?.API_URL||'';if(!url||url.includes('TEMPEL_URL'))return reject(Error('URL API Apps Script belum dikonfigurasi.'));const requestId=crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random();const frame=document.createElement('iframe');frame.name='kdkmp_'+requestId;frame.style.display='none';const form=document.createElement('form');form.method='POST';form.action=url;form.target=frame.name;form.style.display='none';const field=document.createElement('input');field.name='payload';field.value=JSON.stringify({requestId,action,data});form.appendChild(field);document.body.append(frame,form);let done=false;const finish=(fn,v)=>{if(done)return;done=true;window.removeEventListener('message',listener);setTimeout(()=>{frame.remove();form.remove()},500);fn(v)};const listener=e=>{const d=e.data;if(!d||d.channel!=='kdkmp-api'||d.requestId!==requestId)return;finish(d.ok?resolve:reject,d.ok?d.result:Error(d.error||'Permintaan gagal'));};window.addEventListener('message',listener);form.submit();setTimeout(()=>finish(reject,Error('Server tidak merespons. Periksa URL API dan koneksi internet.')),30000);});}
-function setView(logged){$('loginView').classList.toggle('hidden',logged);$('appView').classList.toggle('hidden',!logged);}
-async function login(){msg('loginMsg','Menghubungkan...');try{const r=await api('login',{username:$('username').value.trim(),password:$('password').value});if(!r.ok)throw Error(r.message);token=r.token;user=r.user;$('userName').textContent=user.name||user.username;$('cashier').value=user.username;$('settingsTab').classList.toggle('hidden',user.role!=='SUPERADMIN');setView(true);await refresh();}catch(e){msg('loginMsg',e.message,true)}}
-async function refresh(){try{const d=await api('initial',{token});$('statCount').textContent=d.stats.todayCount;$('statLpg').textContent=d.stats.todayLpg;$('statOil').textContent=d.stats.todayOil;$('sheetUrl').value=d.spreadsheetUrl||'';$('lpgDays').value=d.settings.JEDA_LPG_HARI||7;$('lpgLimit').value=d.settings.BATAS_LPG_TABUNG||1;$('oilDays').value=d.settings.JEDA_MINYAK_HARI||3;$('oilLimit').value=d.settings.BATAS_MINYAK_POUCH||2;}catch(e){alert(e.message)}}
-function tab(name){['purchase','history','settingsTabPanel'].forEach(x=>$(x).classList.add('hidden'));$(name==='settings'?'settingsTabPanel':name+'Tab').classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));}
-async function saveTx(){msg('txMsg','Memeriksa dan menyimpan...');try{const r=await api('saveTransaction',{token,transaction:{product:$('product').value,kk:$('kk').value,nik:$('nik').value,qty:$('qty').value,customer:{name:$('customerName').value}}});msg('txMsg',r.message+' ID: '+r.id);await refresh();}catch(e){msg('txMsg',e.message,true)}}
-async function history(){const rows=await api('transactions',{token,from:$('fromDate').value,to:$('toDate').value});$('historyRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.when)}</td><td>${esc(r.product)}</td><td>${esc(r.kk)}</td><td>${esc(r.name)}</td><td>${esc(r.qty)}</td></tr>`).join(''):'<tr><td colspan="5">Tidak ada transaksi.</td></tr>';}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function testDb(){msg('dbMsg','Menguji akses Spreadsheet...');try{const r=await api('testSpreadsheet',{token,url:$('sheetUrl').value});msg('dbMsg',`Berhasil: ${r.name}. Sheet yang belum ada: ${r.missingSheets.join(', ')||'tidak ada'}`)}catch(e){msg('dbMsg',e.message,true)}}
-async function saveDb(){if(!confirm('Ganti database aktif? Data lama tidak dipindahkan dan tetap berada di Spreadsheet sebelumnya.'))return;msg('dbMsg','Mengganti database...');try{const r=await api('saveSpreadsheet',{token,url:$('sheetUrl').value});msg('dbMsg',r.message);await refresh()}catch(e){msg('dbMsg',e.message,true)}}
-async function saveRules(){try{await api('updateSettings',{token,settings:{JEDA_LPG_HARI:$('lpgDays').value,BATAS_LPG_TABUNG:$('lpgLimit').value,JEDA_MINYAK_HARI:$('oilDays').value,BATAS_MINYAK_POUCH:$('oilLimit').value}});msg('rulesMsg','Aturan berhasil disimpan.')}catch(e){msg('rulesMsg',e.message,true)}}
-async function changePass(){try{await api('changePassword',{token,oldPassword:$('oldPass').value,newPassword:$('newPass').value});msg('passMsg','Password berhasil diubah.');$('oldPass').value='';$('newPass').value=''}catch(e){msg('passMsg',e.message,true)}}
-async function logout(){try{await api('logout',{token})}catch(e){}token='';user=null;setView(false)}
-$('loginBtn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});$('saveTx').onclick=saveTx;$('scanBtn').onclick=scanIdentity;$('loadHistory').onclick=()=>history().catch(e=>alert(e.message));$('testDb').onclick=testDb;$('saveDb').onclick=saveDb;$('saveRules').onclick=saveRules;$('changePass').onclick=changePass;$('logoutBtn').onclick=logout;document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').classList.add('hidden')}};
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));
+const API_URL = window.APP_CONFIG?.API_URL || "";
 
-async function scanIdentity(){const ktp=$('ktpPhoto').files[0],kkf=$('kkPhoto').files[0];if(!ktp&&!kkf){msg('ocrMsg','Pilih foto KTP dan/atau KK terlebih dahulu.',true);return;}if(!window.Tesseract){msg('ocrMsg','Mesin OCR belum termuat. Periksa internet lalu muat ulang.',true);return;}try{msg('ocrMsg','Membaca foto... mohon tunggu.');if(ktp){const r=await Tesseract.recognize(ktp,'ind+eng');const digits=r.data.text.replace(/\D/g,'');const m=digits.match(/\d{16}/);if(m)$('nik').value=m[0];const lines=r.data.text.split(/\n/).map(x=>x.trim()).filter(Boolean);const nameLine=lines.find(x=>/nama/i.test(x));if(nameLine){const n=nameLine.replace(/^.*nama\s*[:.]?\s*/i,'').trim();if(n.length>2)$('customerName').value=n;}}if(kkf){const r=await Tesseract.recognize(kkf,'ind+eng');const lines=r.data.text.split(/\n/).map(x=>x.trim()).filter(Boolean);let candidate='';for(const line of lines){const ds=line.replace(/\D/g,'');if(ds.length===16){candidate=ds;break;}}if(candidate)$('kk').value=candidate;}msg('ocrMsg','Selesai. Periksa kembali NIK, nomor KK, dan nama secara manual sebelum menyimpan.');}catch(e){msg('ocrMsg','OCR gagal: '+e.message,true)}}
+const els = {
+  loginView: document.getElementById("loginView"),
+  appView: document.getElementById("appView"),
+  username: document.getElementById("username"),
+  password: document.getElementById("password"),
+  loginBtn: document.getElementById("loginBtn"),
+  loginMsg: document.getElementById("loginMsg"),
+  logoutBtn: document.getElementById("logoutBtn"),
+  userName: document.getElementById("userName"),
+  cashier: document.getElementById("cashier"),
+  settingsTab: document.getElementById("settingsTab"),
+  statCount: document.getElementById("statCount"),
+  statLpg: document.getElementById("statLpg"),
+  statOil: document.getElementById("statOil"),
+  saveTx: document.getElementById("saveTx"),
+  txMsg: document.getElementById("txMsg"),
+  loadHistory: document.getElementById("loadHistory"),
+  historyRows: document.getElementById("historyRows"),
+  scanBtn: document.getElementById("scanBtn"),
+  ocrMsg: document.getElementById("ocrMsg")
+};
+
+let session = null;
+
+async function apiPost(payload) {
+  if (!API_URL || API_URL.includes("AKfycbx...")) {
+    throw new Error("API_URL di config.js belum diatur.");
+  }
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  const text = await res.text();
+  return JSON.parse(text);
+}
+
+function setMsg(el, text, isError = false) {
+  el.textContent = text;
+  el.style.color = isError ? "#b42318" : "#067647";
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tabs button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.tab === tabName);
+  });
+  document.getElementById("purchaseTab").classList.toggle("hidden", tabName !== "purchase");
+  document.getElementById("historyTab").classList.toggle("hidden", tabName !== "history");
+  document.getElementById("settingsTabPanel").classList.toggle("hidden", tabName !== "settings");
+}
+
+document.querySelectorAll(".tabs button").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+els.loginBtn.addEventListener("click", async () => {
+  setMsg(els.loginMsg, "Memproses masuk...");
+  try {
+    const data = await apiPost({
+      action: "login",
+      username: els.username.value.trim(),
+      password: els.password.value
+    });
+    if (!data.ok) return setMsg(els.loginMsg, data.message || "Login gagal.", true);
+
+    session = data.session;
+    els.userName.textContent = session.name || session.username;
+    els.cashier.value = session.username;
+    els.settingsTab.classList.toggle("hidden", session.role !== "SUPERADMIN");
+
+    els.loginView.classList.add("hidden");
+    els.appView.classList.remove("hidden");
+    setMsg(els.loginMsg, "");
+    await refreshStats();
+  } catch (err) {
+    setMsg(els.loginMsg, err.message, true);
+  }
+});
+
+els.logoutBtn.addEventListener("click", () => {
+  session = null;
+  els.password.value = "";
+  els.appView.classList.add("hidden");
+  els.loginView.classList.remove("hidden");
+});
+
+async function refreshStats() {
+  if (!session) return;
+  const data = await apiPost({ action: "stats", token: session.token });
+  if (data.ok) {
+    els.statCount.textContent = data.stats.count ?? 0;
+    els.statLpg.textContent = data.stats.lpg ?? 0;
+    els.statOil.textContent = data.stats.oil ?? 0;
+  }
+}
+
+els.saveTx.addEventListener("click", async () => {
+  if (!session) return;
+  setMsg(els.txMsg, "Menyimpan transaksi...");
+  try {
+    const payload = {
+      action: "saveTx",
+      token: session.token,
+      product: document.getElementById("product").value,
+      kk: document.getElementById("kk").value.trim(),
+      nik: document.getElementById("nik").value.trim(),
+      customerName: document.getElementById("customerName").value.trim(),
+      qty: Number(document.getElementById("qty").value || 1),
+      cashier: session.username
+    };
+    const data = await apiPost(payload);
+    if (!data.ok) return setMsg(els.txMsg, data.message || "Gagal menyimpan.", true);
+    setMsg(els.txMsg, data.message || "Transaksi tersimpan.");
+    await refreshStats();
+  } catch (err) {
+    setMsg(els.txMsg, err.message, true);
+  }
+});
+
+els.loadHistory.addEventListener("click", async () => {
+  if (!session) return;
+  els.historyRows.innerHTML = `<tr><td colspan="5">Memuat...</td></tr>`;
+  try {
+    const data = await apiPost({
+      action: "history",
+      token: session.token,
+      fromDate: document.getElementById("fromDate").value,
+      toDate: document.getElementById("toDate").value
+    });
+    const rows = data.rows || [];
+    if (!rows.length) {
+      els.historyRows.innerHTML = `<tr><td colspan="5">Tidak ada data.</td></tr>`;
+      return;
+    }
+    els.historyRows.innerHTML = rows
+      .map(
+        (r) =>
+          `<tr><td>${r.time}</td><td>${r.product}</td><td>${r.kk}</td><td>${r.name}</td><td>${r.qty}</td></tr>`
+      )
+      .join("");
+  } catch (err) {
+    els.historyRows.innerHTML = `<tr><td colspan="5">${err.message}</td></tr>`;
+  }
+});
+
+els.scanBtn.addEventListener("click", async () => {
+  const ktpFile = document.getElementById("ktpPhoto").files[0];
+  const kkFile = document.getElementById("kkPhoto").files[0];
+  if (!ktpFile && !kkFile) {
+    return setMsg(els.ocrMsg, "Pilih foto KTP atau KK terlebih dahulu.", true);
+  }
+  setMsg(els.ocrMsg, "Membaca gambar dengan OCR...");
+  try {
+    let combinedText = "";
+    for (const file of [ktpFile, kkFile].filter(Boolean)) {
+      const { data } = await Tesseract.recognize(file, "ind");
+      combinedText += "\n" + data.text;
+    }
+    const digits = combinedText.match(/\b\d{16}\b/g) || [];
+    if (digits[0] && !document.getElementById("nik").value) {
+      document.getElementById("nik").value = digits[0];
+    }
+    if (digits[1] && !document.getElementById("kk").value) {
+      document.getElementById("kk").value = digits[1];
+    }
+    setMsg(els.ocrMsg, "OCR selesai. Periksa kembali NIK, KK, dan nama.");
+  } catch (err) {
+    setMsg(els.ocrMsg, "Gagal OCR: " + err.message, true);
+  }
+});
