@@ -1,13 +1,12 @@
-const CACHE = 'kdkmp-gajahrejo-pwa-v2';
+const CACHE = "kdkmp-gajahrejo-pwa-v5";
 const CORE = [
-  './',
-  './index.html',
-  './styles.css',
-  './app.js',
-  './config.js',
-  './manifest.webmanifest',
-  './icon-192.png',
-  './icon-512.png'
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./config.js",
+  "./manifest.webmanifest",
+  "./icon-192.png"
 ];
 
 self.addEventListener('install', (e) => {
