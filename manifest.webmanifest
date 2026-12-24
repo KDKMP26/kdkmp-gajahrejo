@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "KDKMP Gajahrejo",
-  "short_name": "KDKMP Gajahrejo",
-  "description": "Aplikasi layanan dan pencatatan transaksi KDKMP Gajahrejo",
+  "name": "KDS-SUBSIDI",
+  "short_name": "KDS-SUBSIDI",
+  "description": "Aplikasi layanan dan pencatatan transaksi KDS-SUBSIDI",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
