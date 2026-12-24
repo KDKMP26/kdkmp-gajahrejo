@@ -24,11 +24,41 @@ const els = {
   loadHistory: document.getElementById("loadHistory"),
   historyRows: document.getElementById("historyRows"),
   scanBtn: document.getElementById("scanBtn"),
-  ocrMsg: document.getElementById("ocrMsg")
+  ocrMsg: document.getElementById("ocrMsg"),
+  popupModal: document.getElementById("popupModal"),
+  popupBadge: document.getElementById("popupBadge"),
+  popupTitle: document.getElementById("popupTitle"),
+  popupDesc: document.getElementById("popupDesc"),
+  popupCloseBtn: document.getElementById("popupCloseBtn")
 };
 
 let session = null;
 let lastLookedUpNik = "";
+
+function showPopup(type, title, message) {
+  if (!els.popupModal) return;
+  const isSuccess = type === "success";
+  els.popupBadge.textContent = isSuccess ? "BERHASIL" : "BATAS TERCAPAI";
+  els.popupBadge.className = `modal-badge ${isSuccess ? "success" : "error"}`;
+  els.popupTitle.textContent = title;
+  els.popupDesc.textContent = message;
+  els.popupModal.classList.remove("hidden");
+}
+
+function hidePopup() {
+  if (!els.popupModal) return;
+  els.popupModal.classList.add("hidden");
+}
+
+els.popupCloseBtn?.addEventListener("click", hidePopup);
+els.popupModal?.addEventListener("click", (e) => {
+  if (e.target === els.popupModal) hidePopup();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && els.popupModal && !els.popupModal.classList.contains("hidden")) {
+    hidePopup();
+  }
+});
 
 async function apiPost(payload) {
   if (!API_URL || API_URL.includes("AKfycbx...")) {
@@ -147,6 +177,7 @@ els.kk.addEventListener("input", () => {
 
 els.saveTx.addEventListener("click", async () => {
   if (!session) return;
+  els.saveTx.disabled = true;
   setMsg(els.txMsg, "Menyimpan transaksi...");
   try {
     const payload = {
@@ -160,13 +191,28 @@ els.saveTx.addEventListener("click", async () => {
       cashier: session.username
     };
     const data = await apiPost(payload);
-    if (!data.ok) return setMsg(els.txMsg, data.message || "Gagal menyimpan.", true);
+    if (!data.ok) {
+      const msg = data.message || "Gagal menyimpan transaksi.";
+      setMsg(els.txMsg, msg, true);
+      const isQuotaError = /batas|kuota|maks/i.test(msg);
+      showPopup(
+        "error",
+        isQuotaError ? "Tidak Bisa Lanjut Transaksi" : "Transaksi Gagal",
+        msg
+      );
+      return;
+    }
 
-    setMsg(els.txMsg, data.message || "Transaksi tersimpan.");
+    const okMsg = data.message || "Transaksi tersimpan.";
+    setMsg(els.txMsg, okMsg, false);
     lastLookedUpNik = payload.nik;
     await refreshStats();
+    showPopup("success", "Transaksi Berhasil", okMsg);
   } catch (err) {
     setMsg(els.txMsg, err.message, true);
+    showPopup("error", "Gangguan Koneksi", err.message);
+  } finally {
+    els.saveTx.disabled = false;
   }
 });
 
