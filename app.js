@@ -33,6 +33,8 @@ const els = {
   userName: document.getElementById("userName"),
   cashier: document.getElementById("cashier"),
   settingsTab: document.getElementById("settingsNavGroup"),
+  settingsParentBtn: document.getElementById("settingsParentBtn"),
+  settingsSubmenu: document.getElementById("settingsSubmenu"),
   // Dashboard
   statCount: document.getElementById("statCount"),
   statLpg: document.getElementById("statLpg"),
@@ -292,6 +294,13 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
+// Buka / tutup submenu Pengaturan saat diklik
+els.settingsParentBtn?.addEventListener("click", () => {
+  els.settingsSubmenu?.classList.toggle("hidden");
+  const isOpen = !els.settingsSubmenu?.classList.contains("hidden");
+  els.settingsParentBtn.textContent = isOpen ? "Pengaturan ▴" : "Pengaturan ▾";
+});
+
 els.loginBtn.addEventListener("click", async () => {
   setMsg(els.loginMsg, "Memproses masuk...");
   try {
@@ -310,6 +319,10 @@ els.loginBtn.addEventListener("click", async () => {
     els.userName.textContent = session.name || session.username;
     els.cashier.value = session.username;
     els.settingsTab?.classList.toggle("hidden", !isAdmin);
+
+    // Tutup submenu secara default setiap kali login
+    els.settingsSubmenu?.classList.add("hidden");
+    if (els.settingsParentBtn) els.settingsParentBtn.textContent = "Pengaturan ▾";
 
     els.loginView.classList.add("hidden");
     els.appView.classList.remove("hidden");
