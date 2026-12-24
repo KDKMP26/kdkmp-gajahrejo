@@ -123,6 +123,13 @@
       <section id="settingsTabPanel" class="panel hidden">
         <h2>Pengaturan Database</h2>
         <div class="alert">Hanya akun SUPERADMIN yang dapat mengganti database. Pastikan Spreadsheet tujuan sudah dibagikan dengan akses Editor kepada akun Google yang menjalankan Apps Script.</div>
+
+        <div id="activeDbBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;">
+          <small style="color:#64748b;display:block;margin-bottom:4px;">Spreadsheet yang sedang digunakan:</small>
+          <b id="activeDbName" style="display:block;color:#0f172a;">Memuat...</b>
+          <a id="activeDbLink" href="#" target="_blank" rel="noopener" style="font-size:0.85rem;color:#b42318;word-break:break-all;">-</a>
+        </div>
+
         <label>Link Google Spreadsheet
           <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
         </label>
