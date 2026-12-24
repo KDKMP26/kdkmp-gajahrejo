@@ -5,6 +5,17 @@ const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDKMP GAJAHREJO";
 const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
 const DEFAULT_LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
 
+// Otomatis simpan URL server jika klien membuka link khusus dengan ?api=...
+(function autoBindApiFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const apiParam = params.get("api");
+  if (apiParam && apiParam.startsWith("https://script.google.com/")) {
+    localStorage.setItem(STORAGE_API_KEY, apiParam.trim());
+    // Bersihkan URL di address bar agar rapi
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+})();
+
 function getActiveApiUrl() {
   return (localStorage.getItem(STORAGE_API_KEY) || DEFAULT_API_URL || "").trim();
 }
