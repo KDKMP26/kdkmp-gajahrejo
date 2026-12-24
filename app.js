@@ -259,37 +259,113 @@ els.loadHistory.addEventListener("click", async () => {
   }
 });
 
+function normalizeOcrDigits(text) {
+  return String(text || "")
+    .replace(/[OoQD]/g, "0")
+    .replace(/[Il|]/g, "1")
+    .replace(/[Ss]/g, "5")
+    .replace(/B/g, "8")
+    .replace(/Z/g, "2");
+}
+
+function preprocessImageForOcr(file, mode = "full") {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxW = 1600;
+        const scale = Math.min(1, maxW / img.width);
+        const srcW = Math.round(img.width * scale);
+        const srcH = Math.round(img.height * scale);
+
+        const cropY = 0;
+        const cropH = mode === "ktp" ? Math.round(srcH * 0.55) : srcH;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = srcW;
+        canvas.height = cropH;
+        const ctx = canvas.getContext("2d");
+
+        ctx.filter = "grayscale(100%) contrast(175%) brightness(105%)";
+        ctx.drawImage(img, 0, -cropY, srcW, srcH);
+
+        canvas.toBlob((blob) => {
+          URL.revokeObjectURL(url);
+          blob ? resolve(blob) : reject(new Error("Gagal memproses gambar OCR."));
+        }, "image/png");
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("File gambar tidak dapat dibaca."));
+    };
+    img.src = url;
+  });
+}
+
+function extractId16(text, keywordRegex) {
+  const lines = String(text || "").split(/\r?\n/);
+  for (const line of lines) {
+    if (keywordRegex.test(line)) {
+      const cleaned = normalizeOcrDigits(line).replace(/\D/g, "");
+      const m = cleaned.match(/\d{16}/);
+      if (m) return m[0];
+    }
+  }
+  const fallback = normalizeOcrDigits(text).match(/\b\d{16}\b/g) || [];
+  return fallback[0] || "";
+}
+
 els.scanBtn.addEventListener("click", async () => {
   const ktpFile = document.getElementById("ktpPhoto").files[0];
   const kkFile = document.getElementById("kkPhoto").files[0];
   if (!ktpFile && !kkFile) {
     return setMsg(els.ocrMsg, "Pilih foto KTP atau KK terlebih dahulu.", true);
   }
-  setMsg(els.ocrMsg, "Membaca gambar dengan OCR...");
+  els.scanBtn.disabled = true;
+  setMsg(els.ocrMsg, "Menyiapkan & membaca gambar dengan OCR...");
   try {
-    let combinedText = "";
-    for (const file of [ktpFile, kkFile].filter(Boolean)) {
-      const { data } = await Tesseract.recognize(file, "ind");
-      combinedText += "\n" + data.text;
-    }
-    const digits = combinedText.match(/\b\d{16}\b/g) || [];
-    let foundInDb = false;
+    let nikCandidate = "";
+    let kkCandidate = "";
 
-    if (digits[0]) {
-      els.nik.value = digits[0];
-      foundInDb = await lookupWargaByNik(digits[0], true);
+    if (ktpFile) {
+      const ktpBlob = await preprocessImageForOcr(ktpFile, "ktp");
+      const { data } = await Tesseract.recognize(ktpBlob, "ind", {
+        tessedit_pageseg_mode: "6"
+      });
+      nikCandidate = extractId16(data.text, /\b(nik|n[il]k)\b/i);
     }
-    if (!foundInDb && digits[1] && !els.kk.value) {
-      els.kk.value = digits[1];
+
+    if (kkFile) {
+      const kkBlob = await preprocessImageForOcr(kkFile, "kk");
+      const { data } = await Tesseract.recognize(kkBlob, "ind", {
+        tessedit_pageseg_mode: "6"
+      });
+      kkCandidate = extractId16(data.text, /\b(kk|kartu\s*keluarga|no\.?\s*kk)\b/i);
+    }
+
+    let foundInDb = false;
+    if (nikCandidate) {
+      els.nik.value = nikCandidate;
+      foundInDb = await lookupWargaByNik(nikCandidate, true);
+    }
+    if (!foundInDb && kkCandidate && !els.kk.value) {
+      els.kk.value = kkCandidate;
     }
 
     setMsg(
       els.ocrMsg,
       foundInDb
-        ? "OCR KTP selesai; KK & Nama otomatis diambil dari database warga."
-        : "OCR selesai. Periksa kembali NIK, KK, dan nama."
+        ? `OCR selesai (NIK ${nikCandidate}); KK & Nama otomatis dari database warga.`
+        : `OCR selesai (NIK: ${nikCandidate || "-"}, KK: ${kkCandidate || "-"}). Periksa sebelum simpan.`
     );
   } catch (err) {
     setMsg(els.ocrMsg, "Gagal OCR: " + err.message, true);
+  } finally {
+    els.scanBtn.disabled = false;
   }
 });
