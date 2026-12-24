@@ -32,7 +32,7 @@ const els = {
   logoutBtn: document.getElementById("logoutBtn"),
   userName: document.getElementById("userName"),
   cashier: document.getElementById("cashier"),
-  settingsTab: document.getElementById("settingsTab"),
+  settingsTab: document.getElementById("settingsNavGroup"),
   // Dashboard
   statCount: document.getElementById("statCount"),
   statLpg: document.getElementById("statLpg"),
@@ -252,21 +252,43 @@ async function apiPost(payload) {
 }
 
 function switchTab(tabName) {
-  document.querySelectorAll(".tabs button").forEach((btn) => {
+  document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tabName);
   });
-  document.getElementById("dashboardTab")?.classList.toggle("hidden", tabName !== "dashboard");
-  document.getElementById("purchaseTab")?.classList.toggle("hidden", tabName !== "purchase");
-  document.getElementById("historyTab")?.classList.toggle("hidden", tabName !== "history");
-  document.getElementById("settingsTabPanel")?.classList.toggle("hidden", tabName !== "settings");
+
+  // Sembunyikan semua panel
+  const panels = [
+    "dashboardTab",
+    "purchaseTab",
+    "historyTab",
+    "settingsDbTab",
+    "settingsRulesTab",
+    "settingsPassTab",
+    "settingsLogoTab"
+  ];
+  panels.forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+
+  // Tampilkan panel yang dipilih
+  const map = {
+    dashboard: "dashboardTab",
+    purchase: "purchaseTab",
+    history: "historyTab",
+    "settings-db": "settingsDbTab",
+    "settings-rules": "settingsRulesTab",
+    "settings-pass": "settingsPassTab",
+    "settings-logo": "settingsLogoTab"
+  };
+  const targetId = map[tabName] || "dashboardTab";
+  document.getElementById(targetId)?.classList.remove("hidden");
+
   if (tabName === "dashboard") {
     refreshStats();
     loadRecentTransactions();
   }
-  if (tabName === "settings") loadActiveDbInfo();
+  if (tabName === "settings-db") loadActiveDbInfo();
 }
 
-document.querySelectorAll(".tabs button").forEach((btn) => {
+document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
@@ -287,7 +309,7 @@ els.loginBtn.addEventListener("click", async () => {
 
     els.userName.textContent = session.name || session.username;
     els.cashier.value = session.username;
-    els.settingsTab.classList.toggle("hidden", !isAdmin);
+    els.settingsTab?.classList.toggle("hidden", !isAdmin);
 
     els.loginView.classList.add("hidden");
     els.appView.classList.remove("hidden");
