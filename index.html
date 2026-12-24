@@ -147,6 +147,22 @@
         <label>Password baru<input id="newPass" type="password"></label>
         <button id="changePass" class="secondary">Ubah Password</button>
         <p id="passMsg" class="msg"></p>
+
+        <hr>
+        <h3>Identitas & Logo Aplikasi</h3>
+        <div class="grid" style="align-items:center;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img id="logoPreview" src="./icon-192.png" alt="Preview Logo" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid #ddd;">
+            <label style="flex:1;">Pilih file logo (PNG/JPG)
+              <input id="logoFileInput" type="file" accept="image/png,image/jpeg,image/webp">
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="saveLogoBtn" class="primary">Simpan Logo</button>
+            <button type="button" id="resetLogoBtn" class="outline">Reset Bawaan</button>
+          </div>
+        </div>
+        <p id="logoMsg" class="msg"></p>
       </section>
     </section>
   </main>
