@@ -1,7 +1,7 @@
-const STORAGE_API_KEY = "kdkmp_custom_api_url";
-const STORAGE_LOGO_KEY = "kdkmp_custom_logo";
+const STORAGE_API_KEY = "kds_custom_api_url";
+const STORAGE_LOGO_KEY = "kds_custom_logo";
 const DEFAULT_API_URL = window.APP_CONFIG?.API_URL || "";
-const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDKMP GAJAHREJO";
+const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDS-SUBSIDI";
 const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
 const DEFAULT_LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
 
