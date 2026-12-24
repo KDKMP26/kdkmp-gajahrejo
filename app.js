@@ -2,6 +2,7 @@ const STORAGE_API_KEY = "kds_custom_api_url";
 const STORAGE_LOGO_KEY = "kds_custom_logo";
 const STORAGE_NAME_KEY = "kds_custom_app_name";
 const STORAGE_TAGLINE_KEY = "kds_custom_app_tagline";
+const STORAGE_SESSION_KEY = "kds_session";
 const DEFAULT_API_URL = window.APP_CONFIG?.API_URL || "";
 const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDS-SUBSIDI";
 const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
@@ -375,6 +376,8 @@ els.loginBtn.addEventListener("click", async () => {
     if (!data.ok) return setMsg(els.loginMsg, data.message || "Login gagal.", true);
 
     session = data.session;
+    localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(session));
+
     const isAdmin = session.role === "SUPERADMIN";
     els.roleAdminPill?.classList.toggle("active", isAdmin);
     els.roleKasirPill?.classList.toggle("active", !isAdmin);
@@ -400,6 +403,7 @@ els.loginBtn.addEventListener("click", async () => {
 
 els.logoutBtn.addEventListener("click", () => {
   session = null;
+  localStorage.removeItem(STORAGE_SESSION_KEY);
   lastLookedUpNik = "";
   els.password.value = "";
   els.appView.classList.add("hidden");
@@ -760,3 +764,30 @@ els.scanBtn.addEventListener("click", async () => {
     els.scanBtn.disabled = false;
   }
 });
+
+// --- PULIHKAN SESI OTOMATIS SAAT HALAMAN DI-RELOAD ---
+(function restoreSessionOnLoad() {
+  try {
+    const raw = localStorage.getItem(STORAGE_SESSION_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.token) return;
+
+    session = saved;
+    const isAdmin = session.role === "SUPERADMIN";
+    els.roleAdminPill?.classList.toggle("active", isAdmin);
+    els.roleKasirPill?.classList.toggle("active", !isAdmin);
+
+    if (els.userName) els.userName.textContent = session.name || session.username;
+    if (els.cashier) els.cashier.value = session.username;
+    els.settingsTab?.classList.toggle("hidden", !isAdmin);
+
+    els.loginView.classList.add("hidden");
+    els.appView.classList.remove("hidden");
+    switchTab("dashboard");
+    refreshStats();
+    loadRecentTransactions();
+  } catch (_) {
+    localStorage.removeItem(STORAGE_SESSION_KEY);
+  }
+})();
