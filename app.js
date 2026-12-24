@@ -342,4 +342,48 @@ els.scanBtn.addEventListener("click", async () => {
   }
 
   els.scanBtn.disabled = true;
-  setMsg(els.ocrMsg, "Mengom
+  setMsg(els.ocrMsg, "Mengompres & mengirim foto ke n8n...");
+  try {
+    const payload = {
+      token: session?.token || "",
+      cashier: session?.username || "",
+      ktpBase64: ktpFile ? await fileToCompressedBase64(ktpFile) : "",
+      kkBase64: kkFile ? await fileToCompressedBase64(kkFile) : ""
+    };
+
+    const res = await fetch(OCR_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const rawJson = await res.json();
+    const ocr = normalizeOcrResponse(rawJson);
+
+    let foundInDb = false;
+    if (ocr.nik.length === 16) {
+      els.nik.value = ocr.nik;
+      foundInDb = await lookupWargaByNik(ocr.nik, true);
+    }
+
+    if (!foundInDb) {
+      if (ocr.kk.length === 16 && !els.kk.value) els.kk.value = ocr.kk;
+      if (ocr.name && !els.customerName.value) els.customerName.value = ocr.name;
+    }
+
+    ktpInput.value = "";
+    kkInput.value = "";
+
+    setMsg(
+      els.ocrMsg,
+      foundInDb
+        ? `OCR n8n selesai (NIK ${ocr.nik}); KK & Nama diambil dari database warga.`
+        : `OCR n8n selesai (NIK: ${ocr.nik || "-"}, KK: ${ocr.kk || "-"}). Periksa sebelum simpan.`
+    );
+  } catch (err) {
+    setMsg(els.ocrMsg, "Gagal OCR n8n: " + err.message, true);
+  } finally {
+    els.scanBtn.disabled = false;
+  }
+});
