@@ -226,7 +226,24 @@
             <!-- SUBMENU 4D: IDENTITAS & LOGO -->
             <section id="settingsLogoTab" class="hidden">
               <h2 style="margin-top:0;">Identitas & Logo Aplikasi</h2>
-              <p class="dash-subtitle">Unggah logo koperasi (maks. 2 MB) untuk diterapkan di perangkat ini.</p>
+              <p class="dash-subtitle">Ubah nama koperasi, tagline, dan logo (maks. 2 MB) untuk diterapkan di perangkat ini.</p>
+
+              <div class="grid">
+                <label>Nama Koperasi / Toko
+                  <input id="customBrandName" placeholder="Contoh: Koperasi Maju Jaya">
+                </label>
+                <label>Tagline / Subjudul
+                  <input id="customBrandTagline" placeholder="Contoh: Sistem Layanan & Transaksi">
+                </label>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+                <button type="button" id="saveBrandBtn" class="primary">Simpan Nama</button>
+                <button type="button" id="resetBrandBtn" class="outline">Reset Nama Bawaan</button>
+              </div>
+              <p id="brandMsg" class="msg"></p>
+
+              <hr>
+
               <div class="grid" style="align-items:center;">
                 <div style="display:flex;align-items:center;gap:12px;">
                   <img id="logoPreview" src="./icon-192.png" alt="Preview Logo" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid #ddd;">
