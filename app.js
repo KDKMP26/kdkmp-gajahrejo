@@ -30,9 +30,13 @@ const els = {
   userName: document.getElementById("userName"),
   cashier: document.getElementById("cashier"),
   settingsTab: document.getElementById("settingsTab"),
+  // Dashboard
   statCount: document.getElementById("statCount"),
   statLpg: document.getElementById("statLpg"),
   statOil: document.getElementById("statOil"),
+  recentRows: document.getElementById("recentRows"),
+  refreshDashboardBtn: document.getElementById("refreshDashboardBtn"),
+  // Transaksi
   kk: document.getElementById("kk"),
   nik: document.getElementById("nik"),
   customerName: document.getElementById("customerName"),
@@ -247,9 +251,14 @@ function switchTab(tabName) {
   document.querySelectorAll(".tabs button").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tabName);
   });
-  document.getElementById("purchaseTab").classList.toggle("hidden", tabName !== "purchase");
-  document.getElementById("historyTab").classList.toggle("hidden", tabName !== "history");
-  document.getElementById("settingsTabPanel").classList.toggle("hidden", tabName !== "settings");
+  document.getElementById("dashboardTab")?.classList.toggle("hidden", tabName !== "dashboard");
+  document.getElementById("purchaseTab")?.classList.toggle("hidden", tabName !== "purchase");
+  document.getElementById("historyTab")?.classList.toggle("hidden", tabName !== "history");
+  document.getElementById("settingsTabPanel")?.classList.toggle("hidden", tabName !== "settings");
+  if (tabName === "dashboard") {
+    refreshStats();
+    loadRecentTransactions();
+  }
   if (tabName === "settings") loadActiveDbInfo();
 }
 
@@ -275,7 +284,9 @@ els.loginBtn.addEventListener("click", async () => {
     els.loginView.classList.add("hidden");
     els.appView.classList.remove("hidden");
     setMsg(els.loginMsg, "");
+    switchTab("dashboard");
     await refreshStats();
+    await loadRecentTransactions();
   } catch (err) {
     setMsg(els.loginMsg, err.message, true);
   }
@@ -300,6 +311,29 @@ async function refreshStats() {
     }
   } catch (_) {}
 }
+
+async function loadRecentTransactions() {
+  if (!session || !els.recentRows) return;
+  els.recentRows.innerHTML = `<tr><td colspan="4">Memuat data...</td></tr>`;
+  try {
+    const data = await apiPost({ action: "history", token: session.token });
+    const rows = (data.rows || []).slice(0, 5);
+    if (!rows.length) {
+      els.recentRows.innerHTML = `<tr><td colspan="4">Belum ada transaksi.</td></tr>`;
+      return;
+    }
+    els.recentRows.innerHTML = rows
+      .map((r) => `<tr><td>${r.time}</td><td>${r.product}</td><td>${r.name}</td><td>${r.qty}</td></tr>`)
+      .join("");
+  } catch (err) {
+    els.recentRows.innerHTML = `<tr><td colspan="4">${err.message}</td></tr>`;
+  }
+}
+
+els.refreshDashboardBtn?.addEventListener("click", () => {
+  refreshStats();
+  loadRecentTransactions();
+});
 
 async function loadActiveDbInfo() {
   if (!session || !els.activeDbName) return;
@@ -395,6 +429,7 @@ els.saveTx.addEventListener("click", async () => {
     els.qty.value = "1";
     setSelectedProduct("LPG 3 KG");
     await refreshStats();
+    await loadRecentTransactions();
     showPopup("success", "Transaksi Berhasil", okMsg);
   } catch (err) {
     setMsg(els.txMsg, err.message, true);
