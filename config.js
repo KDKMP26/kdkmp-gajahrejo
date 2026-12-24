@@ -1,6 +1,6 @@
 window.APP_CONFIG = {
   // Nama brand (bisa diganti sesuai nama koperasi/toko pembeli)
-  APP_NAME: "KDKMP GAJAHREJO",
+  APP_NAME: "KDS-SUBSIDI",
   APP_TAGLINE: "Sistem Layanan & Transaksi Koperasi",
   LOGO_URL: "./icon-192.png",
 
