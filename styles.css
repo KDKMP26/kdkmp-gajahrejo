@@ -75,6 +75,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 .dash-sidebar button:hover{background:#f3f4f6;color:#111827}
 .dash-sidebar button.active{background:#f3f4f6;border-left-color:var(--red);color:#111827;font-weight:700}
 
+/* Submenu di Sidebar */
+.nav-group{display:flex;flex-direction:column}
+.submenu{display:flex;flex-direction:column;padding-left:14px;margin-top:2px;margin-bottom:6px;border-left:1px solid #e5e7eb;margin-left:14px}
+.submenu button{font-size:.85rem;padding:7px 12px;color:#6b7280;border-left:2px solid transparent;border-radius:0 6px 6px 0}
+.submenu button:hover{background:#f3f4f6;color:#111827}
+.submenu button.active{background:#fef2f2;color:var(--red);border-left-color:var(--red);font-weight:700}
+
 .dash-content{padding:24px;background:#ffffff}
 .dash-subtitle{color:#6b7280;font-size:.9rem;margin:0 0 18px 0}
 .dash-metric-card{border:1px solid #e5e7eb;border-radius:14px;padding:20px;background:#fafafa;margin-bottom:16px}
@@ -94,6 +101,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
   .dash-sidebar{border-right:none;border-bottom:1px solid #eef0f3;flex-direction:row;overflow-x:auto;padding:8px}
   .dash-sidebar button{width:auto;white-space:nowrap;border-left:none;border-bottom:3px solid transparent;border-radius:8px 8px 0 0}
   .dash-sidebar button.active{border-left-color:transparent;border-bottom-color:var(--red)}
+  .submenu{flex-direction:row;border-left:none;margin-left:0;padding-left:0;margin-top:0;margin-bottom:0;gap:4px}
+  .submenu button{border-left:none;border-bottom:2px solid transparent;border-radius:6px}
+  .submenu button.active{border-bottom-color:var(--red)}
   .dash-content{padding:16px}
 }
 @media(max-width:650px){
