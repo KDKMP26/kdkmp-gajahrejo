@@ -1,11 +1,16 @@
 const STORAGE_API_KEY = "kdkmp_custom_api_url";
+const STORAGE_LOGO_KEY = "kdkmp_custom_logo";
 const DEFAULT_API_URL = window.APP_CONFIG?.API_URL || "";
 const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDKMP GAJAHREJO";
 const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
-const LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
+const DEFAULT_LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
 
 function getActiveApiUrl() {
   return (localStorage.getItem(STORAGE_API_KEY) || DEFAULT_API_URL || "").trim();
+}
+
+function getActiveLogoUrl() {
+  return localStorage.getItem(STORAGE_LOGO_KEY) || DEFAULT_LOGO_URL;
 }
 
 const els = {
@@ -54,6 +59,12 @@ const els = {
   newPass: document.getElementById("newPass"),
   changePass: document.getElementById("changePass"),
   passMsg: document.getElementById("passMsg"),
+  // Logo
+  logoPreview: document.getElementById("logoPreview"),
+  logoFileInput: document.getElementById("logoFileInput"),
+  saveLogoBtn: document.getElementById("saveLogoBtn"),
+  resetLogoBtn: document.getElementById("resetLogoBtn"),
+  logoMsg: document.getElementById("logoMsg"),
   // Modal
   popupModal: document.getElementById("popupModal"),
   popupBadge: document.getElementById("popupBadge"),
@@ -66,6 +77,7 @@ let session = null;
 let lastLookedUpNik = "";
 
 function applyBrandIdentity() {
+  const activeLogo = getActiveLogoUrl();
   document.title = APP_NAME;
   if (els.brandName) els.brandName.textContent = APP_NAME;
   if (els.brandTagline) els.brandTagline.textContent = APP_TAGLINE;
@@ -73,7 +85,10 @@ function applyBrandIdentity() {
 
   const markEl = document.querySelector("header .mark");
   if (markEl) {
-    markEl.innerHTML = `<img src="${LOGO_URL}" alt="Logo ${APP_NAME}" class="brand-logo">`;
+    markEl.innerHTML = `<img src="${activeLogo}" alt="Logo ${APP_NAME}" class="brand-logo">`;
+  }
+  if (els.logoPreview) {
+    els.logoPreview.src = activeLogo;
   }
 
   let iconLink = document.querySelector('link[rel="icon"]');
@@ -83,7 +98,7 @@ function applyBrandIdentity() {
     document.head.appendChild(iconLink);
   }
   iconLink.type = "image/png";
-  iconLink.href = LOGO_URL;
+  iconLink.href = activeLogo;
 
   let appleLink = document.querySelector('link[rel="apple-touch-icon"]');
   if (!appleLink) {
@@ -91,7 +106,7 @@ function applyBrandIdentity() {
     appleLink.rel = "apple-touch-icon";
     document.head.appendChild(appleLink);
   }
-  appleLink.href = LOGO_URL;
+  appleLink.href = activeLogo;
 
   if (els.customApiUrl) {
     els.customApiUrl.value = getActiveApiUrl();
@@ -105,6 +120,60 @@ function setMsg(el, text, isError = false) {
   el.textContent = text;
   el.style.color = isError ? "#b42318" : "#067647";
 }
+
+// --- Pengaturan Ganti Logo ---
+let pendingLogoDataUrl = "";
+
+els.logoFileInput?.addEventListener("change", () => {
+  const file = els.logoFileInput.files?.[0];
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    setMsg(els.logoMsg, "Ukuran gambar maksimal 2 MB.", true);
+    els.logoFileInput.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 256;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      pendingLogoDataUrl = canvas.toDataURL("image/png");
+      if (els.logoPreview) els.logoPreview.src = pendingLogoDataUrl;
+      setMsg(els.logoMsg, "Preview diperbarui. Klik 'Simpan Logo' untuk menerapkan.");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+els.saveLogoBtn?.addEventListener("click", () => {
+  if (!pendingLogoDataUrl) {
+    return setMsg(els.logoMsg, "Pilih file logo baru terlebih dahulu.", true);
+  }
+  try {
+    localStorage.setItem(STORAGE_LOGO_KEY, pendingLogoDataUrl);
+    applyBrandIdentity();
+    setMsg(els.logoMsg, "Logo berhasil diperbarui!");
+  } catch (err) {
+    setMsg(els.logoMsg, "Gagal menyimpan logo: memori browser penuh.", true);
+  }
+});
+
+els.resetLogoBtn?.addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_LOGO_KEY);
+  pendingLogoDataUrl = "";
+  if (els.logoFileInput) els.logoFileInput.value = "";
+  applyBrandIdentity();
+  setMsg(els.logoMsg, "Logo dikembalikan ke bawaan.");
+});
 
 // Simpan URL Apps Script kustom dari halaman login
 els.saveApiUrlBtn?.addEventListener("click", () => {
