@@ -45,6 +45,8 @@ const els = {
   scanBtn: document.getElementById("scanBtn"),
   ocrMsg: document.getElementById("ocrMsg"),
   // Pengaturan
+  activeDbName: document.getElementById("activeDbName"),
+  activeDbLink: document.getElementById("activeDbLink"),
   sheetUrl: document.getElementById("sheetUrl"),
   testDb: document.getElementById("testDb"),
   saveDb: document.getElementById("saveDb"),
@@ -248,6 +250,7 @@ function switchTab(tabName) {
   document.getElementById("purchaseTab").classList.toggle("hidden", tabName !== "purchase");
   document.getElementById("historyTab").classList.toggle("hidden", tabName !== "history");
   document.getElementById("settingsTabPanel").classList.toggle("hidden", tabName !== "settings");
+  if (tabName === "settings") loadActiveDbInfo();
 }
 
 document.querySelectorAll(".tabs button").forEach((btn) => {
@@ -296,6 +299,32 @@ async function refreshStats() {
       els.statOil.textContent = data.stats.oil ?? 0;
     }
   } catch (_) {}
+}
+
+async function loadActiveDbInfo() {
+  if (!session || !els.activeDbName) return;
+  els.activeDbName.textContent = "Memuat info database...";
+  if (els.activeDbLink) {
+    els.activeDbLink.textContent = "";
+    els.activeDbLink.removeAttribute("href");
+  }
+  try {
+    const data = await apiPost({ action: "getDbInfo", token: session.token });
+    if (data.ok) {
+      els.activeDbName.textContent = data.name || "Tanpa Nama";
+      if (els.activeDbLink && data.url) {
+        els.activeDbLink.href = data.url;
+        els.activeDbLink.textContent = "Buka Spreadsheet ↗";
+      }
+      if (els.sheetUrl && !els.sheetUrl.value) {
+        els.sheetUrl.value = data.url || "";
+      }
+    } else {
+      els.activeDbName.textContent = "Gagal memuat info database.";
+    }
+  } catch (err) {
+    els.activeDbName.textContent = "Error: " + err.message;
+  }
 }
 
 async function lookupWargaByNik(nik, force = false) {
@@ -427,6 +456,7 @@ els.saveDb?.addEventListener("click", async () => {
       sheetUrl: els.sheetUrl.value.trim()
     });
     setMsg(els.dbMsg, data.message || (data.ok ? "Database disimpan." : "Gagal menyimpan database."), !data.ok);
+    if (data.ok) loadActiveDbInfo();
   } catch (err) {
     setMsg(els.dbMsg, err.message, true);
   }
