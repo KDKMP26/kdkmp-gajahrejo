@@ -1,4 +1,4 @@
-const CACHE = "kds-subsidi-pwa-v2";
+const CACHE = "kds-subsidi-pwa-v1";
 const CORE = [
   "./",
   "./index.html",
