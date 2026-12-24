@@ -35,6 +35,21 @@ const els = {
 let session = null;
 let lastLookedUpNik = "";
 
+const productButtons = document.querySelectorAll(".product-btn");
+function setSelectedProduct(productName) {
+  const selected = productName || "LPG 3 KG";
+  if (els.product) els.product.value = selected;
+  productButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.product === selected);
+  });
+}
+
+productButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setSelectedProduct(btn.dataset.product);
+  });
+});
+
 function showPopup(type, title, message) {
   if (!els.popupModal) return;
   const isSuccess = type === "success";
@@ -206,6 +221,8 @@ els.saveTx.addEventListener("click", async () => {
     const okMsg = data.message || "Transaksi tersimpan.";
     setMsg(els.txMsg, okMsg, false);
     lastLookedUpNik = payload.nik;
+    els.qty.value = "1";
+    setSelectedProduct("LPG 3 KG");
     await refreshStats();
     showPopup("success", "Transaksi Berhasil", okMsg);
   } catch (err) {
