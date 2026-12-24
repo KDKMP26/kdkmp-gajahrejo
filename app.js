@@ -1,13 +1,26 @@
-const API_URL = window.APP_CONFIG?.API_URL || "";
-const LOGO_URL = "./icon-192.png";
+const STORAGE_API_KEY = "kdkmp_custom_api_url";
+const DEFAULT_API_URL = window.APP_CONFIG?.API_URL || "";
+const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDKMP GAJAHREJO";
+const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
+const LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
+
+function getActiveApiUrl() {
+  return (localStorage.getItem(STORAGE_API_KEY) || DEFAULT_API_URL || "").trim();
+}
 
 const els = {
+  brandName: document.getElementById("brandName"),
+  brandTagline: document.getElementById("brandTagline"),
+  footerText: document.getElementById("footerText"),
   loginView: document.getElementById("loginView"),
   appView: document.getElementById("appView"),
   username: document.getElementById("username"),
   password: document.getElementById("password"),
   loginBtn: document.getElementById("loginBtn"),
   loginMsg: document.getElementById("loginMsg"),
+  customApiUrl: document.getElementById("customApiUrl"),
+  saveApiUrlBtn: document.getElementById("saveApiUrlBtn"),
+  apiUrlMsg: document.getElementById("apiUrlMsg"),
   logoutBtn: document.getElementById("logoutBtn"),
   userName: document.getElementById("userName"),
   cashier: document.getElementById("cashier"),
@@ -26,6 +39,22 @@ const els = {
   historyRows: document.getElementById("historyRows"),
   scanBtn: document.getElementById("scanBtn"),
   ocrMsg: document.getElementById("ocrMsg"),
+  // Pengaturan
+  sheetUrl: document.getElementById("sheetUrl"),
+  testDb: document.getElementById("testDb"),
+  saveDb: document.getElementById("saveDb"),
+  dbMsg: document.getElementById("dbMsg"),
+  lpgDays: document.getElementById("lpgDays"),
+  lpgLimit: document.getElementById("lpgLimit"),
+  oilDays: document.getElementById("oilDays"),
+  oilLimit: document.getElementById("oilLimit"),
+  saveRules: document.getElementById("saveRules"),
+  rulesMsg: document.getElementById("rulesMsg"),
+  oldPass: document.getElementById("oldPass"),
+  newPass: document.getElementById("newPass"),
+  changePass: document.getElementById("changePass"),
+  passMsg: document.getElementById("passMsg"),
+  // Modal
   popupModal: document.getElementById("popupModal"),
   popupBadge: document.getElementById("popupBadge"),
   popupTitle: document.getElementById("popupTitle"),
@@ -36,11 +65,16 @@ const els = {
 let session = null;
 let lastLookedUpNik = "";
 
-function applyBrandLogo() {
-const markEl = document.querySelector("header .mark");
-if (markEl) {
-  markEl.innerHTML = `<img src="./icon-192.png" alt="Logo KOPDES GAJAHREJO" class="brand-logo">`;
-}
+function applyBrandIdentity() {
+  document.title = APP_NAME;
+  if (els.brandName) els.brandName.textContent = APP_NAME;
+  if (els.brandTagline) els.brandTagline.textContent = APP_TAGLINE;
+  if (els.footerText) els.footerText.textContent = `© ${APP_NAME} · Data tersimpan di Google Spreadsheet koperasi`;
+
+  const markEl = document.querySelector("header .mark");
+  if (markEl) {
+    markEl.innerHTML = `<img src="${LOGO_URL}" alt="Logo ${APP_NAME}" class="brand-logo">`;
+  }
 
   let iconLink = document.querySelector('link[rel="icon"]');
   if (!iconLink) {
@@ -58,9 +92,33 @@ if (markEl) {
     document.head.appendChild(appleLink);
   }
   appleLink.href = LOGO_URL;
+
+  if (els.customApiUrl) {
+    els.customApiUrl.value = getActiveApiUrl();
+  }
 }
 
-applyBrandLogo();
+applyBrandIdentity();
+
+function setMsg(el, text, isError = false) {
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = isError ? "#b42318" : "#067647";
+}
+
+// Simpan URL Apps Script kustom dari halaman login
+els.saveApiUrlBtn?.addEventListener("click", () => {
+  const url = (els.customApiUrl?.value || "").trim();
+  if (!url) {
+    localStorage.removeItem(STORAGE_API_KEY);
+    return setMsg(els.apiUrlMsg, "URL dikembalikan ke default config.js.");
+  }
+  if (!url.startsWith("https://script.google.com/")) {
+    return setMsg(els.apiUrlMsg, "URL harus diawali https://script.google.com/", true);
+  }
+  localStorage.setItem(STORAGE_API_KEY, url);
+  setMsg(els.apiUrlMsg, "URL Server berhasil disimpan di perangkat ini.");
+});
 
 const productButtons = document.querySelectorAll(".product-btn");
 function setSelectedProduct(productName) {
@@ -72,9 +130,7 @@ function setSelectedProduct(productName) {
 }
 
 productButtons.forEach((btn) => {
-  btn.addEventListener("click", () => {
-    setSelectedProduct(btn.dataset.product);
-  });
+  btn.addEventListener("click", () => setSelectedProduct(btn.dataset.product));
 });
 
 function showPopup(type, title, message) {
@@ -103,21 +159,17 @@ document.addEventListener("keydown", (e) => {
 });
 
 async function apiPost(payload) {
-  if (!API_URL || API_URL.includes("AKfycbx...")) {
-    throw new Error("API_URL di config.js belum diatur.");
+  const url = getActiveApiUrl();
+  if (!url || url.includes("AKfycbx...")) {
+    throw new Error("URL Server belum diatur. Buka 'Atur Koneksi Server' atau isi API_URL di config.js.");
   }
-  const res = await fetch(API_URL, {
+  const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload)
   });
   const text = await res.text();
   return JSON.parse(text);
-}
-
-function setMsg(el, text, isError = false) {
-  el.textContent = text;
-  el.style.color = isError ? "#b42318" : "#067647";
 }
 
 function switchTab(tabName) {
@@ -174,9 +226,7 @@ async function refreshStats() {
       els.statLpg.textContent = data.stats.lpg ?? 0;
       els.statOil.textContent = data.stats.oil ?? 0;
     }
-  } catch (_) {
-    // Abaikan kegagalan sinkronisasi awal statistik
-  }
+  } catch (_) {}
 }
 
 async function lookupWargaByNik(nik, force = false) {
@@ -237,11 +287,7 @@ els.saveTx.addEventListener("click", async () => {
       const msg = data.message || "Gagal menyimpan transaksi.";
       setMsg(els.txMsg, msg, true);
       const isQuotaError = /batas|kuota|maks/i.test(msg);
-      showPopup(
-        "error",
-        isQuotaError ? "Tidak Bisa Lanjut Transaksi" : "Transaksi Gagal",
-        msg
-      );
+      showPopup("error", isQuotaError ? "Tidak Bisa Lanjut Transaksi" : "Transaksi Gagal", msg);
       return;
     }
 
@@ -286,6 +332,76 @@ els.loadHistory.addEventListener("click", async () => {
   }
 });
 
+// --- Pengaturan Database, Aturan & Password ---
+els.testDb?.addEventListener("click", async () => {
+  if (!session) return;
+  setMsg(els.dbMsg, "Menguji koneksi spreadsheet...");
+  try {
+    const data = await apiPost({
+      action: "testDb",
+      token: session.token,
+      sheetUrl: els.sheetUrl.value.trim()
+    });
+    setMsg(els.dbMsg, data.message || (data.ok ? "Koneksi berhasil." : "Koneksi gagal."), !data.ok);
+  } catch (err) {
+    setMsg(els.dbMsg, err.message, true);
+  }
+});
+
+els.saveDb?.addEventListener("click", async () => {
+  if (!session) return;
+  setMsg(els.dbMsg, "Menyimpan link database...");
+  try {
+    const data = await apiPost({
+      action: "saveDb",
+      token: session.token,
+      sheetUrl: els.sheetUrl.value.trim()
+    });
+    setMsg(els.dbMsg, data.message || (data.ok ? "Database disimpan." : "Gagal menyimpan database."), !data.ok);
+  } catch (err) {
+    setMsg(els.dbMsg, err.message, true);
+  }
+});
+
+els.saveRules?.addEventListener("click", async () => {
+  if (!session) return;
+  setMsg(els.rulesMsg, "Menyimpan aturan pembelian...");
+  try {
+    const data = await apiPost({
+      action: "saveRules",
+      token: session.token,
+      lpgDays: Number(els.lpgDays.value),
+      lpgLimit: Number(els.lpgLimit.value),
+      oilDays: Number(els.oilDays.value),
+      oilLimit: Number(els.oilLimit.value)
+    });
+    setMsg(els.rulesMsg, data.message || (data.ok ? "Aturan tersimpan." : "Gagal menyimpan aturan."), !data.ok);
+  } catch (err) {
+    setMsg(els.rulesMsg, err.message, true);
+  }
+});
+
+els.changePass?.addEventListener("click", async () => {
+  if (!session) return;
+  setMsg(els.passMsg, "Mengubah password...");
+  try {
+    const data = await apiPost({
+      action: "changePass",
+      token: session.token,
+      oldPass: els.oldPass.value,
+      newPass: els.newPass.value
+    });
+    setMsg(els.passMsg, data.message || (data.ok ? "Password berhasil diubah." : "Gagal mengubah password."), !data.ok);
+    if (data.ok) {
+      els.oldPass.value = "";
+      els.newPass.value = "";
+    }
+  } catch (err) {
+    setMsg(els.passMsg, err.message, true);
+  }
+});
+
+// --- OCR KTP & KK ---
 function normalizeOcrDigits(text) {
   return String(text || "")
     .replace(/[OoQD]/g, "0")
