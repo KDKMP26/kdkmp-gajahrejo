@@ -59,19 +59,43 @@
         <button id="logoutBtn" class="outline">Keluar</button>
       </div>
 
-      <div class="stats">
-        <div class="stat"><small>Transaksi hari ini</small><b id="statCount">0</b></div>
-        <div class="stat"><small>LPG 3 Kg hari ini</small><b id="statLpg">0</b></div>
-        <div class="stat"><small>Minyak Kita hari ini</small><b id="statOil">0</b></div>
-      </div>
-
+      <!-- MENU NAVIGASI TERSENDIRI -->
       <nav class="tabs">
-        <button data-tab="purchase" class="active">Transaksi</button>
+        <button data-tab="dashboard" class="active">Dashboard</button>
+        <button data-tab="purchase">Transaksi</button>
         <button data-tab="history">Riwayat</button>
         <button data-tab="settings" id="settingsTab" class="hidden">Pengaturan</button>
       </nav>
 
-      <section id="purchaseTab" class="panel">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="dashboardTab" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h2 style="margin:0;">Ringkasan Hari Ini</h2>
+          <button type="button" id="refreshDashboardBtn" class="outline" style="padding:6px 12px;font-size:0.85rem;">Segarkan</button>
+        </div>
+
+        <div class="stats" style="margin-bottom:18px;">
+          <div class="stat"><small>Transaksi hari ini</small><b id="statCount">0</b></div>
+          <div class="stat"><small>LPG 3 Kg hari ini</small><b id="statLpg">0</b></div>
+          <div class="stat"><small>Minyak Kita hari ini</small><b id="statOil">0</b></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
+          <button type="button" class="primary full" onclick="switchTab('purchase')">+ Catat Transaksi</button>
+          <button type="button" class="secondary full" onclick="switchTab('history')">Lihat Riwayat</button>
+        </div>
+
+        <h3 style="margin-top:0;">5 Transaksi Terakhir</h3>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Waktu</th><th>Produk</th><th>Nama</th><th>Qty</th></tr></thead>
+            <tbody id="recentRows"><tr><td colspan="4">Memuat data...</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: TRANSAKSI -->
+      <section id="purchaseTab" class="panel hidden">
         <h2>Catat Pembelian</h2>
         <label>Jenis produk</label>
         <div class="product-picker" role="group" aria-label="Jenis produk">
@@ -105,6 +129,7 @@
         <p class="hint">Pemeriksaan batas pembelian dilakukan berdasarkan nomor KK dan riwayat pada database aktif.</p>
       </section>
 
+      <!-- TAB 3: RIWAYAT -->
       <section id="historyTab" class="panel hidden">
         <h2>Riwayat Transaksi</h2>
         <div class="grid">
@@ -120,6 +145,7 @@
         </div>
       </section>
 
+      <!-- TAB 4: PENGATURAN -->
       <section id="settingsTabPanel" class="panel hidden">
         <h2>Pengaturan Database</h2>
         <div class="alert">Hanya akun SUPERADMIN yang dapat mengganti database. Pastikan Spreadsheet tujuan sudah dibagikan dengan akses Editor kepada akun Google yang menjalankan Apps Script.</div>
