@@ -1,5 +1,5 @@
 const API_URL = window.APP_CONFIG?.API_URL || "";
-const LOGO_URL = "./logo-koperasi.png";
+const LOGO_URL = "./icon-192.png";
 
 const els = {
   loginView: document.getElementById("loginView"),
