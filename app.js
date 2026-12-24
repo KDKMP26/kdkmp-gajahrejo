@@ -1,4 +1,6 @@
 const API_URL = window.APP_CONFIG?.API_URL || "";
+const OCR_WEBHOOK_URL = window.APP_CONFIG?.OCR_WEBHOOK_URL || "";
+const LOGO_URL = "./logo-koperasi.png";
 
 const els = {
   loginView: document.getElementById("loginView"),
@@ -34,6 +36,35 @@ const els = {
 
 let session = null;
 let lastLookedUpNik = "";
+
+function applyBrandLogo() {
+  const markEl = document.querySelector("header .mark");
+  if (markEl) {
+    markEl.innerHTML = `<img src="${LOGO_URL}" alt="Logo KOPDES GAJAHREJO" class="brand-logo">`;
+    markEl.querySelector("img")?.addEventListener("error", () => {
+      markEl.textContent = "K";
+    });
+  }
+
+  let iconLink = document.querySelector('link[rel="icon"]');
+  if (!iconLink) {
+    iconLink = document.createElement("link");
+    iconLink.rel = "icon";
+    document.head.appendChild(iconLink);
+  }
+  iconLink.type = "image/png";
+  iconLink.href = LOGO_URL;
+
+  let appleLink = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!appleLink) {
+    appleLink = document.createElement("link");
+    appleLink.rel = "apple-touch-icon";
+    document.head.appendChild(appleLink);
+  }
+  appleLink.href = LOGO_URL;
+}
+
+applyBrandLogo();
 
 const productButtons = document.querySelectorAll(".product-btn");
 function setSelectedProduct(productName) {
@@ -259,41 +290,21 @@ els.loadHistory.addEventListener("click", async () => {
   }
 });
 
-function normalizeOcrDigits(text) {
-  return String(text || "")
-    .replace(/[OoQD]/g, "0")
-    .replace(/[Il|]/g, "1")
-    .replace(/[Ss]/g, "5")
-    .replace(/B/g, "8")
-    .replace(/Z/g, "2");
-}
-
-function preprocessImageForOcr(file, mode = "full") {
+function fileToCompressedBase64(file, maxWidth = 1280, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
       try {
-        const maxW = 1600;
-        const scale = Math.min(1, maxW / img.width);
-        const srcW = Math.round(img.width * scale);
-        const srcH = Math.round(img.height * scale);
-
-        const cropY = 0;
-        const cropH = mode === "ktp" ? Math.round(srcH * 0.55) : srcH;
-
+        const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement("canvas");
-        canvas.width = srcW;
-        canvas.height = cropH;
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
         const ctx = canvas.getContext("2d");
-
-        ctx.filter = "grayscale(100%) contrast(175%) brightness(105%)";
-        ctx.drawImage(img, 0, -cropY, srcW, srcH);
-
-        canvas.toBlob((blob) => {
-          URL.revokeObjectURL(url);
-          blob ? resolve(blob) : reject(new Error("Gagal memproses gambar OCR."));
-        }, "image/png");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        URL.revokeObjectURL(url);
+        resolve(dataUrl.split(",")[1] || "");
       } catch (err) {
         URL.revokeObjectURL(url);
         reject(err);
@@ -307,65 +318,28 @@ function preprocessImageForOcr(file, mode = "full") {
   });
 }
 
-function extractId16(text, keywordRegex) {
-  const lines = String(text || "").split(/\r?\n/);
-  for (const line of lines) {
-    if (keywordRegex.test(line)) {
-      const cleaned = normalizeOcrDigits(line).replace(/\D/g, "");
-      const m = cleaned.match(/\d{16}/);
-      if (m) return m[0];
-    }
-  }
-  const fallback = normalizeOcrDigits(text).match(/\b\d{16}\b/g) || [];
-  return fallback[0] || "";
+function normalizeOcrResponse(raw) {
+  const obj = Array.isArray(raw) ? raw[0] || {} : raw || {};
+  const data = obj.data && typeof obj.data === "object" ? obj.data : obj;
+  return {
+    nik: String(data.nik || "").replace(/\D/g, "").slice(0, 16),
+    kk: String(data.kk || "").replace(/\D/g, "").slice(0, 16),
+    name: String(data.name || data.nama || "").trim()
+  };
 }
 
 els.scanBtn.addEventListener("click", async () => {
-  const ktpFile = document.getElementById("ktpPhoto").files[0];
-  const kkFile = document.getElementById("kkPhoto").files[0];
+  const ktpInput = document.getElementById("ktpPhoto");
+  const kkInput = document.getElementById("kkPhoto");
+  const ktpFile = ktpInput.files[0];
+  const kkFile = kkInput.files[0];
+
   if (!ktpFile && !kkFile) {
     return setMsg(els.ocrMsg, "Pilih foto KTP atau KK terlebih dahulu.", true);
   }
-  els.scanBtn.disabled = true;
-  setMsg(els.ocrMsg, "Menyiapkan & membaca gambar dengan OCR...");
-  try {
-    let nikCandidate = "";
-    let kkCandidate = "";
-
-    if (ktpFile) {
-      const ktpBlob = await preprocessImageForOcr(ktpFile, "ktp");
-      const { data } = await Tesseract.recognize(ktpBlob, "ind", {
-        tessedit_pageseg_mode: "6"
-      });
-      nikCandidate = extractId16(data.text, /\b(nik|n[il]k)\b/i);
-    }
-
-    if (kkFile) {
-      const kkBlob = await preprocessImageForOcr(kkFile, "kk");
-      const { data } = await Tesseract.recognize(kkBlob, "ind", {
-        tessedit_pageseg_mode: "6"
-      });
-      kkCandidate = extractId16(data.text, /\b(kk|kartu\s*keluarga|no\.?\s*kk)\b/i);
-    }
-
-    let foundInDb = false;
-    if (nikCandidate) {
-      els.nik.value = nikCandidate;
-      foundInDb = await lookupWargaByNik(nikCandidate, true);
-    }
-    if (!foundInDb && kkCandidate && !els.kk.value) {
-      els.kk.value = kkCandidate;
-    }
-
-    setMsg(
-      els.ocrMsg,
-      foundInDb
-        ? `OCR selesai (NIK ${nikCandidate}); KK & Nama otomatis dari database warga.`
-        : `OCR selesai (NIK: ${nikCandidate || "-"}, KK: ${kkCandidate || "-"}). Periksa sebelum simpan.`
-    );
-  } catch (err) {
-    setMsg(els.ocrMsg, "Gagal OCR: " + err.message, true);
-  } finally {
-    els.scanBtn.disabled = false;
+  if (!OCR_WEBHOOK_URL || OCR_WEBHOOK_URL.includes("n8n-anda.domain.com")) {
+    return setMsg(els.ocrMsg, "OCR_WEBHOOK_URL di config.js belum diatur.", true);
   }
-});
+
+  els.scanBtn.disabled = true;
+  setMsg(els.ocrMsg, "Mengom
