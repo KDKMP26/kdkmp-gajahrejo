@@ -17,6 +17,9 @@ const els = {
   brandName: document.getElementById("brandName"),
   brandTagline: document.getElementById("brandTagline"),
   footerText: document.getElementById("footerText"),
+  dashTopTitle: document.getElementById("dashTopTitle"),
+  roleAdminPill: document.getElementById("roleAdminPill"),
+  roleKasirPill: document.getElementById("roleKasirPill"),
   loginView: document.getElementById("loginView"),
   appView: document.getElementById("appView"),
   username: document.getElementById("username"),
@@ -87,6 +90,7 @@ function applyBrandIdentity() {
   document.title = APP_NAME;
   if (els.brandName) els.brandName.textContent = APP_NAME;
   if (els.brandTagline) els.brandTagline.textContent = APP_TAGLINE;
+  if (els.dashTopTitle) els.dashTopTitle.textContent = `Dasbor · ${APP_NAME}`;
   if (els.footerText) els.footerText.textContent = `© ${APP_NAME} · Data tersimpan di Google Spreadsheet koperasi`;
 
   const markEl = document.querySelector("header .mark");
@@ -277,9 +281,13 @@ els.loginBtn.addEventListener("click", async () => {
     if (!data.ok) return setMsg(els.loginMsg, data.message || "Login gagal.", true);
 
     session = data.session;
+    const isAdmin = session.role === "SUPERADMIN";
+    els.roleAdminPill?.classList.toggle("active", isAdmin);
+    els.roleKasirPill?.classList.toggle("active", !isAdmin);
+
     els.userName.textContent = session.name || session.username;
     els.cashier.value = session.username;
-    els.settingsTab.classList.toggle("hidden", session.role !== "SUPERADMIN");
+    els.settingsTab.classList.toggle("hidden", !isAdmin);
 
     els.loginView.classList.add("hidden");
     els.appView.classList.remove("hidden");
