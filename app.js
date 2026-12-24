@@ -14,6 +14,11 @@ const els = {
   statCount: document.getElementById("statCount"),
   statLpg: document.getElementById("statLpg"),
   statOil: document.getElementById("statOil"),
+  kk: document.getElementById("kk"),
+  nik: document.getElementById("nik"),
+  customerName: document.getElementById("customerName"),
+  product: document.getElementById("product"),
+  qty: document.getElementById("qty"),
   saveTx: document.getElementById("saveTx"),
   txMsg: document.getElementById("txMsg"),
   loadHistory: document.getElementById("loadHistory"),
@@ -23,6 +28,7 @@ const els = {
 };
 
 let session = null;
+let lastLookedUpNik = "";
 
 async function apiPost(payload) {
   if (!API_URL || API_URL.includes("AKfycbx...")) {
@@ -81,6 +87,7 @@ els.loginBtn.addEventListener("click", async () => {
 
 els.logoutBtn.addEventListener("click", () => {
   session = null;
+  lastLookedUpNik = "";
   els.password.value = "";
   els.appView.classList.add("hidden");
   els.loginView.classList.remove("hidden");
@@ -88,13 +95,55 @@ els.logoutBtn.addEventListener("click", () => {
 
 async function refreshStats() {
   if (!session) return;
-  const data = await apiPost({ action: "stats", token: session.token });
-  if (data.ok) {
-    els.statCount.textContent = data.stats.count ?? 0;
-    els.statLpg.textContent = data.stats.lpg ?? 0;
-    els.statOil.textContent = data.stats.oil ?? 0;
+  try {
+    const data = await apiPost({ action: "stats", token: session.token });
+    if (data.ok && data.stats) {
+      els.statCount.textContent = data.stats.count ?? 0;
+      els.statLpg.textContent = data.stats.lpg ?? 0;
+      els.statOil.textContent = data.stats.oil ?? 0;
+    }
+  } catch (_) {
+    // Abaikan kegagalan sinkronisasi awal statistik
   }
 }
+
+async function lookupWargaByNik(nik, force = false) {
+  const cleanNik = String(nik || "").replace(/\D/g, "");
+  if (cleanNik.length !== 16 || !session) return false;
+  if (!force && cleanNik === lastLookedUpNik) return false;
+
+  lastLookedUpNik = cleanNik;
+  setMsg(els.txMsg, "Mencari data NIK di database warga...");
+  try {
+    const data = await apiPost({
+      action: "lookupNik",
+      token: session.token,
+      nik: cleanNik
+    });
+    if (data.ok && data.found && data.warga) {
+      els.kk.value = data.warga.kk || "";
+      els.customerName.value = data.warga.name || "";
+      setMsg(els.txMsg, `Data ditemukan: ${data.warga.name} (KK & Nama terisi otomatis).`);
+      return true;
+    }
+    setMsg(els.txMsg, "NIK belum terdaftar. Lengkapi No. KK & Nama untuk mendaftar.", true);
+    return false;
+  } catch (err) {
+    setMsg(els.txMsg, "Gagal cek NIK: " + err.message, true);
+    return false;
+  }
+}
+
+els.nik.addEventListener("input", () => {
+  const cleanNik = els.nik.value.replace(/\D/g, "");
+  if (cleanNik !== els.nik.value) els.nik.value = cleanNik;
+  if (cleanNik.length === 16) lookupWargaByNik(cleanNik);
+});
+
+els.kk.addEventListener("input", () => {
+  const cleanKk = els.kk.value.replace(/\D/g, "");
+  if (cleanKk !== els.kk.value) els.kk.value = cleanKk;
+});
 
 els.saveTx.addEventListener("click", async () => {
   if (!session) return;
@@ -103,16 +152,18 @@ els.saveTx.addEventListener("click", async () => {
     const payload = {
       action: "saveTx",
       token: session.token,
-      product: document.getElementById("product").value,
-      kk: document.getElementById("kk").value.trim(),
-      nik: document.getElementById("nik").value.trim(),
-      customerName: document.getElementById("customerName").value.trim(),
-      qty: Number(document.getElementById("qty").value || 1),
+      product: els.product.value,
+      kk: els.kk.value.trim(),
+      nik: els.nik.value.trim(),
+      customerName: els.customerName.value.trim(),
+      qty: Number(els.qty.value || 1),
       cashier: session.username
     };
     const data = await apiPost(payload);
     if (!data.ok) return setMsg(els.txMsg, data.message || "Gagal menyimpan.", true);
+
     setMsg(els.txMsg, data.message || "Transaksi tersimpan.");
+    lastLookedUpNik = payload.nik;
     await refreshStats();
   } catch (err) {
     setMsg(els.txMsg, err.message, true);
@@ -159,13 +210,22 @@ els.scanBtn.addEventListener("click", async () => {
       combinedText += "\n" + data.text;
     }
     const digits = combinedText.match(/\b\d{16}\b/g) || [];
-    if (digits[0] && !document.getElementById("nik").value) {
-      document.getElementById("nik").value = digits[0];
+    let foundInDb = false;
+
+    if (digits[0]) {
+      els.nik.value = digits[0];
+      foundInDb = await lookupWargaByNik(digits[0], true);
     }
-    if (digits[1] && !document.getElementById("kk").value) {
-      document.getElementById("kk").value = digits[1];
+    if (!foundInDb && digits[1] && !els.kk.value) {
+      els.kk.value = digits[1];
     }
-    setMsg(els.ocrMsg, "OCR selesai. Periksa kembali NIK, KK, dan nama.");
+
+    setMsg(
+      els.ocrMsg,
+      foundInDb
+        ? "OCR KTP selesai; KK & Nama otomatis diambil dari database warga."
+        : "OCR selesai. Periksa kembali NIK, KK, dan nama."
+    );
   } catch (err) {
     setMsg(els.ocrMsg, "Gagal OCR: " + err.message, true);
   }
