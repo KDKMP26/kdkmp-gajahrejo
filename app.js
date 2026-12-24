@@ -1,16 +1,28 @@
 const STORAGE_API_KEY = "kds_custom_api_url";
 const STORAGE_LOGO_KEY = "kds_custom_logo";
+const STORAGE_NAME_KEY = "kds_custom_app_name";
+const STORAGE_TAGLINE_KEY = "kds_custom_app_tagline";
 const DEFAULT_API_URL = window.APP_CONFIG?.API_URL || "";
 const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDS-SUBSIDI";
 const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
 const DEFAULT_LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
 
-// Otomatis simpan URL server jika klien membuka link khusus dengan ?api=...
+// Otomatis simpan URL server & nama koperasi jika klien membuka link khusus dengan ?api=...&name=...
 (function autoBindApiFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const apiParam = params.get("api");
+  const nameParam = params.get("name");
+  let changed = false;
+
   if (apiParam && apiParam.startsWith("https://script.google.com/")) {
     localStorage.setItem(STORAGE_API_KEY, apiParam.trim());
+    changed = true;
+  }
+  if (nameParam && nameParam.trim()) {
+    localStorage.setItem(STORAGE_NAME_KEY, nameParam.trim());
+    changed = true;
+  }
+  if (changed) {
     // Bersihkan URL di address bar agar rapi
     window.history.replaceState({}, document.title, window.location.pathname);
   }
@@ -22,6 +34,14 @@ function getActiveApiUrl() {
 
 function getActiveLogoUrl() {
   return localStorage.getItem(STORAGE_LOGO_KEY) || DEFAULT_LOGO_URL;
+}
+
+function getActiveAppName() {
+  return (localStorage.getItem(STORAGE_NAME_KEY) || APP_NAME).trim();
+}
+
+function getActiveAppTagline() {
+  return (localStorage.getItem(STORAGE_TAGLINE_KEY) || APP_TAGLINE).trim();
 }
 
 const els = {
@@ -81,7 +101,12 @@ const els = {
   newPass: document.getElementById("newPass"),
   changePass: document.getElementById("changePass"),
   passMsg: document.getElementById("passMsg"),
-  // Logo
+  // Identitas & Logo
+  customBrandName: document.getElementById("customBrandName"),
+  customBrandTagline: document.getElementById("customBrandTagline"),
+  saveBrandBtn: document.getElementById("saveBrandBtn"),
+  resetBrandBtn: document.getElementById("resetBrandBtn"),
+  brandMsg: document.getElementById("brandMsg"),
   logoPreview: document.getElementById("logoPreview"),
   logoFileInput: document.getElementById("logoFileInput"),
   saveLogoBtn: document.getElementById("saveLogoBtn"),
@@ -99,16 +124,22 @@ let session = null;
 let lastLookedUpNik = "";
 
 function applyBrandIdentity() {
+  const activeName = getActiveAppName();
+  const activeTagline = getActiveAppTagline();
   const activeLogo = getActiveLogoUrl();
-  document.title = APP_NAME;
-  if (els.brandName) els.brandName.textContent = APP_NAME;
-  if (els.brandTagline) els.brandTagline.textContent = APP_TAGLINE;
-  if (els.dashTopTitle) els.dashTopTitle.textContent = `Dasbor · ${APP_NAME}`;
-  if (els.footerText) els.footerText.textContent = `© ${APP_NAME} · Data tersimpan di Google Spreadsheet koperasi`;
+
+  document.title = activeName;
+  if (els.brandName) els.brandName.textContent = activeName;
+  if (els.brandTagline) els.brandTagline.textContent = activeTagline;
+  if (els.dashTopTitle) els.dashTopTitle.textContent = `Dasbor · ${activeName}`;
+  if (els.footerText) els.footerText.textContent = `© ${activeName} · Data tersimpan di Google Spreadsheet koperasi`;
+
+  if (els.customBrandName) els.customBrandName.value = activeName;
+  if (els.customBrandTagline) els.customBrandTagline.value = activeTagline;
 
   const markEl = document.querySelector("header .mark");
   if (markEl) {
-    markEl.innerHTML = `<img src="${activeLogo}" alt="Logo ${APP_NAME}" class="brand-logo">`;
+    markEl.innerHTML = `<img src="${activeLogo}" alt="Logo ${activeName}" class="brand-logo">`;
   }
   if (els.logoPreview) {
     els.logoPreview.src = activeLogo;
@@ -143,6 +174,27 @@ function setMsg(el, text, isError = false) {
   el.textContent = text;
   el.style.color = isError ? "#b42318" : "#067647";
 }
+
+// --- Pengaturan Ganti Nama & Tagline ---
+els.saveBrandBtn?.addEventListener("click", () => {
+  const name = (els.customBrandName?.value || "").trim();
+  const tagline = (els.customBrandTagline?.value || "").trim();
+  if (!name) return setMsg(els.brandMsg, "Nama koperasi/toko tidak boleh kosong.", true);
+
+  localStorage.setItem(STORAGE_NAME_KEY, name);
+  if (tagline) localStorage.setItem(STORAGE_TAGLINE_KEY, tagline);
+  else localStorage.removeItem(STORAGE_TAGLINE_KEY);
+
+  applyBrandIdentity();
+  setMsg(els.brandMsg, "Nama aplikasi berhasil diperbarui!");
+});
+
+els.resetBrandBtn?.addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_NAME_KEY);
+  localStorage.removeItem(STORAGE_TAGLINE_KEY);
+  applyBrandIdentity();
+  setMsg(els.brandMsg, "Nama dikembalikan ke bawaan.");
+});
 
 // --- Pengaturan Ganti Logo ---
 let pendingLogoDataUrl = "";
