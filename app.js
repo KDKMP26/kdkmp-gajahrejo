@@ -1,5 +1,4 @@
 const API_URL = window.APP_CONFIG?.API_URL || "";
-const OCR_WEBHOOK_URL = window.APP_CONFIG?.OCR_WEBHOOK_URL || "";
 const LOGO_URL = "./logo-koperasi.png";
 
 const els = {
@@ -290,21 +289,39 @@ els.loadHistory.addEventListener("click", async () => {
   }
 });
 
-function fileToCompressedBase64(file, maxWidth = 1280, quality = 0.8) {
+function normalizeOcrDigits(text) {
+  return String(text || "")
+    .replace(/[OoQD]/g, "0")
+    .replace(/[Il|]/g, "1")
+    .replace(/[Ss]/g, "5")
+    .replace(/B/g, "8")
+    .replace(/Z/g, "2");
+}
+
+function preprocessImageForOcr(file, mode = "full") {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
       try {
-        const scale = Math.min(1, maxWidth / img.width);
+        const maxW = 1600;
+        const scale = Math.min(1, maxW / img.width);
+        const srcW = Math.round(img.width * scale);
+        const srcH = Math.round(img.height * scale);
+        const cropH = mode === "ktp" ? Math.round(srcH * 0.55) : srcH;
+
         const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
+        canvas.width = srcW;
+        canvas.height = cropH;
         const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", quality);
-        URL.revokeObjectURL(url);
-        resolve(dataUrl.split(",")[1] || "");
+
+        ctx.filter = "grayscale(100%) contrast(175%) brightness(105%)";
+        ctx.drawImage(img, 0, 0, srcW, srcH);
+
+        canvas.toBlob((blob) => {
+          URL.revokeObjectURL(url);
+          blob ? resolve(blob) : reject(new Error("Gagal memproses gambar OCR."));
+        }, "image/png");
       } catch (err) {
         URL.revokeObjectURL(url);
         reject(err);
@@ -318,14 +335,17 @@ function fileToCompressedBase64(file, maxWidth = 1280, quality = 0.8) {
   });
 }
 
-function normalizeOcrResponse(raw) {
-  const obj = Array.isArray(raw) ? raw[0] || {} : raw || {};
-  const data = obj.data && typeof obj.data === "object" ? obj.data : obj;
-  return {
-    nik: String(data.nik || "").replace(/\D/g, "").slice(0, 16),
-    kk: String(data.kk || "").replace(/\D/g, "").slice(0, 16),
-    name: String(data.name || data.nama || "").trim()
-  };
+function extractId16(text, keywordRegex) {
+  const lines = String(text || "").split(/\r?\n/);
+  for (const line of lines) {
+    if (keywordRegex.test(line)) {
+      const cleaned = normalizeOcrDigits(line).replace(/\D/g, "");
+      const m = cleaned.match(/\d{16}/);
+      if (m) return m[0];
+    }
+  }
+  const fallback = normalizeOcrDigits(text).match(/\b\d{16}\b/g) || [];
+  return fallback[0] || "";
 }
 
 els.scanBtn.addEventListener("click", async () => {
@@ -337,39 +357,39 @@ els.scanBtn.addEventListener("click", async () => {
   if (!ktpFile && !kkFile) {
     return setMsg(els.ocrMsg, "Pilih foto KTP atau KK terlebih dahulu.", true);
   }
-  if (!OCR_WEBHOOK_URL || OCR_WEBHOOK_URL.includes("n8n-anda.domain.com")) {
-    return setMsg(els.ocrMsg, "OCR_WEBHOOK_URL di config.js belum diatur.", true);
+  if (typeof Tesseract === "undefined") {
+    return setMsg(els.ocrMsg, "Library OCR lokal belum termuat. Periksa koneksi internet.", true);
   }
 
   els.scanBtn.disabled = true;
-  setMsg(els.ocrMsg, "Mengompres & mengirim foto ke n8n...");
+  setMsg(els.ocrMsg, "Membaca foto secara lokal (OCR)...");
   try {
-    const payload = {
-      token: session?.token || "",
-      cashier: session?.username || "",
-      ktpBase64: ktpFile ? await fileToCompressedBase64(ktpFile) : "",
-      kkBase64: kkFile ? await fileToCompressedBase64(kkFile) : ""
-    };
+    let nikCandidate = "";
+    let kkCandidate = "";
 
-    const res = await fetch(OCR_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const rawJson = await res.json();
-    const ocr = normalizeOcrResponse(rawJson);
-
-    let foundInDb = false;
-    if (ocr.nik.length === 16) {
-      els.nik.value = ocr.nik;
-      foundInDb = await lookupWargaByNik(ocr.nik, true);
+    if (ktpFile) {
+      const ktpBlob = await preprocessImageForOcr(ktpFile, "ktp");
+      const { data } = await Tesseract.recognize(ktpBlob, "ind", {
+        tessedit_pageseg_mode: "6"
+      });
+      nikCandidate = extractId16(data.text, /\b(nik|n[il]k)\b/i);
     }
 
-    if (!foundInDb) {
-      if (ocr.kk.length === 16 && !els.kk.value) els.kk.value = ocr.kk;
-      if (ocr.name && !els.customerName.value) els.customerName.value = ocr.name;
+    if (kkFile) {
+      const kkBlob = await preprocessImageForOcr(kkFile, "kk");
+      const { data } = await Tesseract.recognize(kkBlob, "ind", {
+        tessedit_pageseg_mode: "6"
+      });
+      kkCandidate = extractId16(data.text, /\b(kk|kartu\s*keluarga|no\.?\s*kk)\b/i);
+    }
+
+    let foundInDb = false;
+    if (nikCandidate) {
+      els.nik.value = nikCandidate;
+      foundInDb = await lookupWargaByNik(nikCandidate, true);
+    }
+    if (!foundInDb && kkCandidate && !els.kk.value) {
+      els.kk.value = kkCandidate;
     }
 
     ktpInput.value = "";
@@ -378,11 +398,11 @@ els.scanBtn.addEventListener("click", async () => {
     setMsg(
       els.ocrMsg,
       foundInDb
-        ? `OCR n8n selesai (NIK ${ocr.nik}); KK & Nama diambil dari database warga.`
-        : `OCR n8n selesai (NIK: ${ocr.nik || "-"}, KK: ${ocr.kk || "-"}). Periksa sebelum simpan.`
+        ? `OCR selesai (NIK ${nikCandidate}); KK & Nama otomatis dari database warga.`
+        : `OCR selesai (NIK: ${nikCandidate || "-"}, KK: ${kkCandidate || "-"}). Periksa sebelum simpan.`
     );
   } catch (err) {
-    setMsg(els.ocrMsg, "Gagal OCR n8n: " + err.message, true);
+    setMsg(els.ocrMsg, "Gagal OCR: " + err.message, true);
   } finally {
     els.scanBtn.disabled = false;
   }
