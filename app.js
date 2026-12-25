@@ -123,6 +123,14 @@ const els = {
   invSaveBtn: document.getElementById("invSaveBtn"),
   invMsg: document.getElementById("invMsg"),
 
+  // Opname Stok
+  opnameItemSelect: document.getElementById("opnameItemSelect"),
+  opnameSystemStock: document.getElementById("opnameSystemStock"),
+  opnamePhysicalStock: document.getElementById("opnamePhysicalStock"),
+  opnameNote: document.getElementById("opnameNote"),
+  saveOpnameBtn: document.getElementById("saveOpnameBtn"),
+  opnameMsg: document.getElementById("opnameMsg"),
+
   // Anggota / Penerima
   memNik: document.getElementById("memNik"),
   memKk: document.getElementById("memKk"),
@@ -455,7 +463,10 @@ function switchTab(tabName) {
     loadActiveDbInfo();
   }
   if (tabName === "inv-list") renderInventoryList();
-  if (tabName === "inv-add") renderInventorySelectOptions();
+  if (tabName === "inv-add") {
+    renderInventorySelectOptions();
+    renderOpnameSelectOptions();
+  }
   if (tabName === "inv-low") renderLowStockList();
   if (tabName === "members") loadMembers();
   if (tabName === "settings-db") {
@@ -825,7 +836,7 @@ els.saveTx?.addEventListener("click", async () => {
   }
 });
 
-// --- INVENTORY BARANG (DAFTAR, TAMBAH STOK & STOK MENIPIS) ---
+// --- INVENTORY BARANG (DAFTAR, TAMBAH STOK, OPNAME & STOK MENIPIS) ---
 const DEFAULT_INVENTORY = [
   { code: "LPG-3KG", name: "LPG 3 KG", unit: "Tabung", stock: 25, minStock: 10 },
   { code: "MYK-KITA", name: "MINYAK KITA", unit: "Pouch", stock: 8, minStock: 15 }
@@ -908,6 +919,14 @@ function renderInventorySelectOptions() {
     items.map((it) => `<option value="${it.code}">${it.code} - ${it.name} (Stok: ${it.stock})</option>`).join("");
 }
 
+function renderOpnameSelectOptions() {
+  if (!els.opnameItemSelect) return;
+  const items = getInventory();
+  els.opnameItemSelect.innerHTML =
+    `<option value="">-- Pilih barang --</option>` +
+    items.map((it) => `<option value="${it.code}">${it.code} - ${it.name} (Stok: ${it.stock})</option>`).join("");
+}
+
 window.quickRestock = function (code) {
   switchTab("inv-add");
   if (els.invSelectExisting) {
@@ -965,7 +984,71 @@ els.invSaveBtn?.addEventListener("click", () => {
   }
 
   renderInventorySelectOptions();
+  renderOpnameSelectOptions();
   if (els.invQty) els.invQty.value = "10";
+});
+
+// --- OPNAME STOK (PENYESUAIAN FISIK) ---
+els.opnameItemSelect?.addEventListener("change", () => {
+  const code = els.opnameItemSelect.value;
+  const found = getInventory().find((it) => it.code === code);
+  if (found) {
+    if (els.opnameSystemStock) els.opnameSystemStock.value = found.stock;
+    if (els.opnamePhysicalStock) els.opnamePhysicalStock.value = found.stock;
+  } else {
+    if (els.opnameSystemStock) els.opnameSystemStock.value = "";
+    if (els.opnamePhysicalStock) els.opnamePhysicalStock.value = "";
+  }
+});
+
+els.saveOpnameBtn?.addEventListener("click", async () => {
+  if (!session) return;
+  const code = els.opnameItemSelect?.value || "";
+  const physicalStock = Number(els.opnamePhysicalStock?.value);
+  const note = (els.opnameNote?.value || "").trim();
+
+  if (!code || !Number.isFinite(physicalStock) || physicalStock < 0) {
+    return setMsg(els.opnameMsg, "Pilih barang dan masukkan stok fisik (>= 0).", true);
+  }
+
+  els.saveOpnameBtn.disabled = true;
+  setMsg(els.opnameMsg, "Menyimpan hasil opname...");
+
+  try {
+    // 1. Update lokal agar UI langsung berubah
+    const items = getInventory();
+    const idx = items.findIndex((it) => it.code === code);
+    if (idx >= 0) {
+      items[idx].stock = physicalStock;
+      saveInventory(items);
+    }
+
+    // 2. Kirim ke Google Sheets (tab Inventory & Log_Opname)
+    const data = await apiPost({
+      action: "saveOpname",
+      token: session.token,
+      code,
+      physicalStock,
+      note,
+      officer: session.username
+    });
+
+    if (!data.ok) {
+      setMsg(els.opnameMsg, data.message || "Gagal menyimpan opname ke server.", true);
+      return;
+    }
+
+    setMsg(els.opnameMsg, data.message);
+    if (els.opnameNote) els.opnameNote.value = "";
+    renderInventoryList();
+    renderInventorySelectOptions();
+    renderOpnameSelectOptions();
+    showPopup("success", "Opname Tersimpan", data.message);
+  } catch (err) {
+    setMsg(els.opnameMsg, err.message, true);
+  } finally {
+    els.saveOpnameBtn.disabled = false;
+  }
 });
 
 // --- ANGGOTA / PENERIMA ---
