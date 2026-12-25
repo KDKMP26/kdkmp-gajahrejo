@@ -114,7 +114,7 @@
                 </button>
                 <div class="collapsible-content">
                   <button data-tab="inv-list" class="sub-btn">Daftar Barang</button>
-                  <button data-tab="inv-add" class="sub-btn">Tambah Stok Barang</button>
+                  <button data-tab="inv-add" class="sub-btn">Tambah / Opname Stok</button>
                   <button data-tab="inv-low" class="sub-btn">Stok Menipis</button>
                 </div>
               </div>
@@ -192,7 +192,7 @@
                 <div class="card-header-row">
                   <div>
                     <h3>Daftar Transaksi Terbaru</h3>
-                    <small class="header-sub">Tersinkron otomatis ke tab <code class="code-tab">Log_Transaksi</code></small>
+                    <small class="header-sub">Tersinkron otomatis ke tab <code class="code-tab">Transaksi</code></small>
                   </div>
                   <a id="sheetsViewLink" href="#" target="_blank" class="btn-sheets-link">
                     Lihat Semua di Google Sheets <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -282,7 +282,7 @@
                     <small class="header-sub">Kelola seluruh stok barang koperasi</small>
                   </div>
                   <button type="button" class="primary" onclick="switchTab('inv-add')">
-                    <i class="fa-solid fa-plus"></i> Tambah / Update Stok
+                    <i class="fa-solid fa-plus"></i> Tambah / Opname Stok
                   </button>
                 </div>
                 <div class="tablewrap">
@@ -306,7 +306,7 @@
               </div>
             </section>
 
-            <!-- TAB 2C: TAMBAH / UPDATE STOK BARANG -->
+            <!-- TAB 2C: TAMBAH / UPDATE STOK & OPNAME BARANG -->
             <section id="invAddTab" class="hidden">
               <div class="check-nik-card">
                 <h2>Tambah Barang / Stok Barang</h2>
@@ -344,6 +344,36 @@
                   <i class="fa-solid fa-floppy-disk"></i> Simpan Barang / Tambah Stok
                 </button>
                 <p id="invMsg" class="msg"></p>
+              </div>
+
+              <!-- KARTU OPNAME STOK (PENYESUAIAN FISIK) -->
+              <div id="invOpnameCard" class="check-nik-card" style="margin-top:16px;">
+                <h3>Opname Stok (Penyesuaian Fisik)</h3>
+                <p class="card-desc">Samakan stok di aplikasi dengan hasil hitung fisik di gudang. Selisih akan tercatat otomatis di tab <code class="code-tab">Log_Opname</code>.</p>
+
+                <label>Pilih Barang
+                  <select id="opnameItemSelect">
+                    <option value="">-- Pilih barang --</option>
+                  </select>
+                </label>
+
+                <div class="grid">
+                  <label>Stok Sistem
+                    <input id="opnameSystemStock" type="number" readonly style="background:#f3f4f6;">
+                  </label>
+                  <label>Stok Fisik (Hasil Hitung)
+                    <input id="opnamePhysicalStock" type="number" min="0" placeholder="Contoh: 24">
+                  </label>
+                </div>
+
+                <label>Keterangan / Alasan Selisih
+                  <input id="opnameNote" type="text" placeholder="Contoh: Tabung bocor / salah catat / sisa retur">
+                </label>
+
+                <button id="saveOpnameBtn" type="button" class="primary full">
+                  <i class="fa-solid fa-clipboard-check"></i> Simpan Hasil Opname
+                </button>
+                <div id="opnameMsg" class="msg"></div>
               </div>
             </section>
 
