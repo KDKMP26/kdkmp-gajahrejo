@@ -14,7 +14,10 @@
 </head>
 <body>
   <header class="header-main">
-    <div class="brand">
+    <div class="brand" style="display:flex;align-items:center;gap:12px;">
+      <button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Buka Menu">
+        <i class="fa-solid fa-bars"></i>
+      </button>
       <div class="mark">K</div>
       <div>
         <b id="brandName">KDS-SUBSIDI</b>
@@ -47,9 +50,6 @@
         <!-- TOPBAR -->
         <div class="dash-topbar">
           <div class="dash-topbar-left">
-            <button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Buka Menu">
-              <i class="fa-solid fa-bars"></i>
-            </button>
             <div class="search-box">
               <i class="fa-solid fa-magnifying-glass search-icon"></i>
               <input type="text" id="globalSearch" placeholder="Cari NIK, nama, barang, atau...">
