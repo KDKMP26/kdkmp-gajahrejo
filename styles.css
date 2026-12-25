@@ -69,8 +69,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 .role-pill span{padding:4px 12px;border-radius:6px;font-size:.78rem;font-weight:600;color:#6b7280}
 .role-pill span.active{background:#111827;color:#ffffff}
 
+/* Tombol garis tiga (hamburger menu) */
+.menu-toggle{background:transparent;border:1px solid #d1d5db;border-radius:8px;padding:4px 10px;font-size:1.15rem;line-height:1;cursor:pointer;color:#111827;display:inline-flex;align-items:center;justify-content:center}
+.menu-toggle:hover{background:#f3f4f6}
+
 .dash-body{display:grid;grid-template-columns:220px 1fr;min-height:520px}
+.dash-body:has(.dash-sidebar.collapsed){grid-template-columns:1fr}
 .dash-sidebar{border-right:1px solid #eef0f3;padding:16px 12px;background:#fafbfc;display:flex;flex-direction:column;gap:4px;margin:0}
+.dash-sidebar.collapsed{display:none!important}
 .dash-sidebar button{width:100%;text-align:left;background:transparent;border:none;border-left:3px solid transparent;padding:10px 14px;border-radius:0 8px 8px 0;font-size:.92rem;font-weight:500;color:#4b5563;cursor:pointer;transition:all .15s ease}
 .dash-sidebar button:hover{background:#f3f4f6;color:#111827}
 .dash-sidebar button.active{background:#f3f4f6;border-left-color:var(--red);color:#111827;font-weight:700}
