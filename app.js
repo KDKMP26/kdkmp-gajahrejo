@@ -24,7 +24,6 @@ const DEFAULT_LOGO_URL = window.APP_CONFIG?.LOGO_URL || "./icon-192.png";
     changed = true;
   }
   if (changed) {
-    // Bersihkan URL di address bar agar rapi
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 })();
@@ -46,14 +45,26 @@ function getActiveAppTagline() {
 }
 
 const els = {
+  // Brand & Header
   brandName: document.getElementById("brandName"),
   brandTagline: document.getElementById("brandTagline"),
+  sidebarLogo: document.getElementById("sidebarLogo"),
+  sidebarBrandName: document.getElementById("sidebarBrandName"),
+  sidebarBrandTagline: document.getElementById("sidebarBrandTagline"),
   footerText: document.getElementById("footerText"),
-  dashTopTitle: document.getElementById("dashTopTitle"),
+
+  // Navigation & Sidebar
   menuToggleBtn: document.getElementById("menuToggleBtn"),
+  sidebarCloseBtn: document.getElementById("sidebarCloseBtn"),
+  sidebarOverlay: document.getElementById("sidebarOverlay"),
   dashSidebar: document.getElementById("dashSidebar"),
-  roleAdminPill: document.getElementById("roleAdminPill"),
-  roleKasirPill: document.getElementById("roleKasirPill"),
+  globalSearch: document.getElementById("globalSearch"),
+  userName: document.getElementById("userName"),
+  userRoleText: document.getElementById("userRoleText"),
+  roleBadge: document.querySelector(".role-badge"),
+  settingsNavGroup: document.getElementById("settingsNavGroup"),
+
+  // Views & Auth
   loginView: document.getElementById("loginView"),
   appView: document.getElementById("appView"),
   username: document.getElementById("username"),
@@ -64,46 +75,67 @@ const els = {
   saveApiUrlBtn: document.getElementById("saveApiUrlBtn"),
   apiUrlMsg: document.getElementById("apiUrlMsg"),
   logoutBtn: document.getElementById("logoutBtn"),
-  userName: document.getElementById("userName"),
-  cashier: document.getElementById("cashier"),
-  settingsTab: document.getElementById("settingsNavGroup"),
-  settingsParentBtn: document.getElementById("settingsParentBtn"),
-  settingsSubmenu: document.getElementById("settingsSubmenu"),
-  // Dashboard
-  statCount: document.getElementById("statCount"),
-  statLpg: document.getElementById("statLpg"),
-  statOil: document.getElementById("statOil"),
+  sidebarLogoutBtn: document.getElementById("sidebarLogoutBtn"),
+
+  // Status Sheets
+  activeDbLabel: document.getElementById("activeDbLabel"),
+  sheetsViewLink: document.getElementById("sheetsViewLink"),
+
+  // Dashboard: Cek NIK / KK
+  btnSearchNik: document.getElementById("btnSearchNik"),
+  btnSearchKk: document.getElementById("btnSearchKk"),
+  nikInputCheck: document.getElementById("nikInputCheck"),
+  btnCheckNikSubmit: document.getElementById("btnCheckNikSubmit"),
+  checkResultBox: document.getElementById("checkResultBox"),
+
+  // Dashboard: Tabel Terbaru & Pagination
   recentRows: document.getElementById("recentRows"),
-  refreshDashboardBtn: document.getElementById("refreshDashboardBtn"),
+  pageSizeSelect: document.getElementById("pageSizeSelect"),
+  paginationInfo: document.getElementById("paginationInfo"),
+  btnPrevPage: document.getElementById("btnPrevPage"),
+  btnNextPage: document.getElementById("btnNextPage"),
+  pageNumberDisplay: document.getElementById("pageNumberDisplay"),
+
   // Transaksi
   kk: document.getElementById("kk"),
   nik: document.getElementById("nik"),
   customerName: document.getElementById("customerName"),
   product: document.getElementById("product"),
   qty: document.getElementById("qty"),
+  cashier: document.getElementById("cashier"),
   saveTx: document.getElementById("saveTx"),
   txMsg: document.getElementById("txMsg"),
-  loadHistory: document.getElementById("loadHistory"),
-  historyRows: document.getElementById("historyRows"),
   scanBtn: document.getElementById("scanBtn"),
   ocrMsg: document.getElementById("ocrMsg"),
-  // Pengaturan
+
+  // Riwayat
+  fromDate: document.getElementById("fromDate"),
+  toDate: document.getElementById("toDate"),
+  loadHistory: document.getElementById("loadHistory"),
+  historyRows: document.getElementById("historyRows"),
+
+  // Pengaturan Database
   activeDbName: document.getElementById("activeDbName"),
   activeDbLink: document.getElementById("activeDbLink"),
   sheetUrl: document.getElementById("sheetUrl"),
   testDb: document.getElementById("testDb"),
   saveDb: document.getElementById("saveDb"),
   dbMsg: document.getElementById("dbMsg"),
+
+  // Pengaturan Aturan
   lpgDays: document.getElementById("lpgDays"),
   lpgLimit: document.getElementById("lpgLimit"),
   oilDays: document.getElementById("oilDays"),
   oilLimit: document.getElementById("oilLimit"),
   saveRules: document.getElementById("saveRules"),
   rulesMsg: document.getElementById("rulesMsg"),
+
+  // Pengaturan Password
   oldPass: document.getElementById("oldPass"),
   newPass: document.getElementById("newPass"),
   changePass: document.getElementById("changePass"),
   passMsg: document.getElementById("passMsg"),
+
   // Identitas & Logo
   customBrandName: document.getElementById("customBrandName"),
   customBrandTagline: document.getElementById("customBrandTagline"),
@@ -115,6 +147,7 @@ const els = {
   saveLogoBtn: document.getElementById("saveLogoBtn"),
   resetLogoBtn: document.getElementById("resetLogoBtn"),
   logoMsg: document.getElementById("logoMsg"),
+
   // Modal
   popupModal: document.getElementById("popupModal"),
   popupBadge: document.getElementById("popupBadge"),
@@ -125,7 +158,12 @@ const els = {
 
 let session = null;
 let lastLookedUpNik = "";
+let checkMode = "nik"; // "nik" | "kk"
+let allRecentRows = [];
+let currentPage = 1;
+let pageSize = 10;
 
+// --- Identitas & Logo ---
 function applyBrandIdentity() {
   const activeName = getActiveAppName();
   const activeTagline = getActiveAppTagline();
@@ -134,7 +172,8 @@ function applyBrandIdentity() {
   document.title = activeName;
   if (els.brandName) els.brandName.textContent = activeName;
   if (els.brandTagline) els.brandTagline.textContent = activeTagline;
-  if (els.dashTopTitle) els.dashTopTitle.textContent = `Dasbor · ${activeName}`;
+  if (els.sidebarBrandName) els.sidebarBrandName.textContent = activeName;
+  if (els.sidebarBrandTagline) els.sidebarBrandTagline.textContent = activeTagline;
   if (els.footerText) els.footerText.textContent = `© ${activeName} · Data tersimpan di Google Spreadsheet koperasi`;
 
   if (els.customBrandName) els.customBrandName.value = activeName;
@@ -144,9 +183,8 @@ function applyBrandIdentity() {
   if (markEl) {
     markEl.innerHTML = `<img src="${activeLogo}" alt="Logo ${activeName}" class="brand-logo">`;
   }
-  if (els.logoPreview) {
-    els.logoPreview.src = activeLogo;
-  }
+  if (els.sidebarLogo) els.sidebarLogo.src = activeLogo;
+  if (els.logoPreview) els.logoPreview.src = activeLogo;
 
   let iconLink = document.querySelector('link[rel="icon"]');
   if (!iconLink) {
@@ -178,9 +216,32 @@ function setMsg(el, text, isError = false) {
   el.style.color = isError ? "#b42318" : "#067647";
 }
 
-// --- Buka / Tutup Sidebar Kiri (Tombol Garis Tiga ☰) ---
+// --- Sidebar Drawer Controls ---
+function openSidebar() {
+  els.dashSidebar?.classList.remove("collapsed");
+  els.sidebarOverlay?.classList.remove("hidden");
+}
+
+function closeSidebar() {
+  els.dashSidebar?.classList.add("collapsed");
+  els.sidebarOverlay?.classList.add("hidden");
+}
+
 els.menuToggleBtn?.addEventListener("click", () => {
-  els.dashSidebar?.classList.toggle("collapsed");
+  const isClosed = els.dashSidebar?.classList.contains("collapsed");
+  isClosed ? openSidebar() : closeSidebar();
+});
+els.sidebarCloseBtn?.addEventListener("click", closeSidebar);
+els.sidebarOverlay?.addEventListener("click", closeSidebar);
+
+// --- Collapsible Menu (Inventory Barang) ---
+document.querySelectorAll(".collapsible-trigger").forEach((trigger) => {
+  trigger.addEventListener("click", () => {
+    const content = trigger.nextElementSibling;
+    if (content && content.classList.contains("collapsible-content")) {
+      content.classList.toggle("show");
+    }
+  });
 });
 
 // --- Pengaturan Ganti Nama & Tagline ---
@@ -258,7 +319,7 @@ els.resetLogoBtn?.addEventListener("click", () => {
   setMsg(els.logoMsg, "Logo dikembalikan ke bawaan.");
 });
 
-// Simpan URL Apps Script kustom dari halaman login
+// --- Simpan URL Apps Script kustom ---
 els.saveApiUrlBtn?.addEventListener("click", () => {
   const url = (els.customApiUrl?.value || "").trim();
   if (!url) {
@@ -272,6 +333,7 @@ els.saveApiUrlBtn?.addEventListener("click", () => {
   setMsg(els.apiUrlMsg, "URL Server berhasil disimpan di perangkat ini.");
 });
 
+// --- Product Picker ---
 const productButtons = document.querySelectorAll(".product-btn");
 function setSelectedProduct(productName) {
   const selected = productName || "LPG 3 KG";
@@ -280,11 +342,11 @@ function setSelectedProduct(productName) {
     btn.classList.toggle("active", btn.dataset.product === selected);
   });
 }
-
 productButtons.forEach((btn) => {
   btn.addEventListener("click", () => setSelectedProduct(btn.dataset.product));
 });
 
+// --- Modal Popup ---
 function showPopup(type, title, message) {
   if (!els.popupModal) return;
   const isSuccess = type === "success";
@@ -296,8 +358,7 @@ function showPopup(type, title, message) {
 }
 
 function hidePopup() {
-  if (!els.popupModal) return;
-  els.popupModal.classList.add("hidden");
+  els.popupModal?.classList.add("hidden");
 }
 
 els.popupCloseBtn?.addEventListener("click", hidePopup);
@@ -310,6 +371,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// --- API Helper ---
 async function apiPost(payload) {
   const url = getActiveApiUrl();
   if (!url || url.includes("AKfycbx...")) {
@@ -324,12 +386,12 @@ async function apiPost(payload) {
   return JSON.parse(text);
 }
 
+// --- Tab Navigation ---
 function switchTab(tabName) {
-  document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
+  document.querySelectorAll("#dashSidebar button[data-tab]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tabName);
   });
 
-  // Sembunyikan semua panel
   const panels = [
     "dashboardTab",
     "purchaseTab",
@@ -341,7 +403,6 @@ function switchTab(tabName) {
   ];
   panels.forEach((id) => document.getElementById(id)?.classList.add("hidden"));
 
-  // Tampilkan panel yang dipilih
   const map = {
     dashboard: "dashboardTab",
     purchase: "purchaseTab",
@@ -354,28 +415,35 @@ function switchTab(tabName) {
   const targetId = map[tabName] || "dashboardTab";
   document.getElementById(targetId)?.classList.remove("hidden");
 
-  // Otomatis sembunyikan kembali sidebar setelah memilih menu
-  els.dashSidebar?.classList.add("collapsed");
+  closeSidebar();
 
   if (tabName === "dashboard") {
-    refreshStats();
     loadRecentTransactions();
+    loadActiveDbInfo();
   }
-  if (tabName === "settings-db") loadActiveDbInfo();
+  if (tabName === "settings-db") {
+    loadActiveDbInfo();
+  }
 }
 
-document.querySelectorAll(".tabs button[data-tab]").forEach((btn) => {
+document.querySelectorAll("#dashSidebar button[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-// Buka / tutup submenu Pengaturan saat diklik
-els.settingsParentBtn?.addEventListener("click", () => {
-  els.settingsSubmenu?.classList.toggle("hidden");
-  const isOpen = !els.settingsSubmenu?.classList.contains("hidden");
-  els.settingsParentBtn.textContent = isOpen ? "Pengaturan ▴" : "Pengaturan ▾";
-});
+// --- Auth: Role UI Helper ---
+function applySessionUI() {
+  if (!session) return;
+  const isAdmin = session.role === "SUPERADMIN";
+  const roleLabel = isAdmin ? "Admin" : "Kasir";
 
-els.loginBtn.addEventListener("click", async () => {
+  if (els.userName) els.userName.textContent = session.name || session.username;
+  if (els.userRoleText) els.userRoleText.textContent = roleLabel;
+  if (els.roleBadge) els.roleBadge.textContent = roleLabel;
+  if (els.cashier) els.cashier.value = session.username;
+  els.settingsNavGroup?.classList.toggle("hidden", !isAdmin);
+}
+
+els.loginBtn?.addEventListener("click", async () => {
   setMsg(els.loginMsg, "Memproses masuk...");
   try {
     const data = await apiPost({
@@ -387,77 +455,207 @@ els.loginBtn.addEventListener("click", async () => {
 
     session = data.session;
     localStorage.setItem(STORAGE_SESSION_KEY, JSON.stringify(session));
-
-    const isAdmin = session.role === "SUPERADMIN";
-    els.roleAdminPill?.classList.toggle("active", isAdmin);
-    els.roleKasirPill?.classList.toggle("active", !isAdmin);
-
-    els.userName.textContent = session.name || session.username;
-    els.cashier.value = session.username;
-    els.settingsTab?.classList.toggle("hidden", !isAdmin);
-
-    // Tutup submenu secara default setiap kali login
-    els.settingsSubmenu?.classList.add("hidden");
-    if (els.settingsParentBtn) els.settingsParentBtn.textContent = "Pengaturan ▾";
+    applySessionUI();
 
     els.loginView.classList.add("hidden");
     els.appView.classList.remove("hidden");
     setMsg(els.loginMsg, "");
     switchTab("dashboard");
-    await refreshStats();
-    await loadRecentTransactions();
   } catch (err) {
     setMsg(els.loginMsg, err.message, true);
   }
 });
 
-els.logoutBtn.addEventListener("click", () => {
+function handleLogout() {
   session = null;
   localStorage.removeItem(STORAGE_SESSION_KEY);
   lastLookedUpNik = "";
-  els.password.value = "";
+  allRecentRows = [];
+  if (els.password) els.password.value = "";
+  closeSidebar();
   els.appView.classList.add("hidden");
   els.loginView.classList.remove("hidden");
+}
+
+els.logoutBtn?.addEventListener("click", handleLogout);
+els.sidebarLogoutBtn?.addEventListener("click", handleLogout);
+
+// --- Dashboard: Cek NIK / No. KK ---
+function setCheckMode(mode) {
+  checkMode = mode;
+  const isNik = mode === "nik";
+  els.btnSearchNik?.classList.toggle("active", isNik);
+  els.btnSearchKk?.classList.toggle("active", !isNik);
+  if (els.nikInputCheck) {
+    els.nikInputCheck.placeholder = isNik
+      ? "Masukkan 16 digit NIK"
+      : "Masukkan 16 digit No. KK";
+  }
+  if (els.btnCheckNikSubmit) {
+    els.btnCheckNikSubmit.innerHTML = `<i class="fa-solid fa-magnifying-glass"></i> ${isNik ? "Cek NIK" : "Cek KK"}`;
+  }
+}
+
+els.btnSearchNik?.addEventListener("click", () => setCheckMode("nik"));
+els.btnSearchKk?.addEventListener("click", () => setCheckMode("kk"));
+
+els.nikInputCheck?.addEventListener("input", () => {
+  const clean = els.nikInputCheck.value.replace(/\D/g, "");
+  if (clean !== els.nikInputCheck.value) els.nikInputCheck.value = clean;
 });
 
-async function refreshStats() {
+function renderCheckResultEmpty(title, desc) {
+  if (!els.checkResultBox) return;
+  els.checkResultBox.className = "result-box empty-state";
+  els.checkResultBox.innerHTML = `
+    <div class="empty-icon-box">
+      <i class="fa-regular fa-address-card"></i>
+    </div>
+    <h3>${title}</h3>
+    <p>${desc}</p>
+  `;
+}
+
+function renderCheckResultSuccess(warga, labelCode) {
+  if (!els.checkResultBox) return;
+  els.checkResultBox.className = "result-box result-success";
+  els.checkResultBox.innerHTML = `
+    <div class="result-success-header">
+      <i class="fa-solid fa-circle-check"></i> Data Terdaftar (${labelCode})
+    </div>
+    <div class="result-details">
+      <div class="detail-item">
+        <span class="detail-label">Nama</span>
+        <span class="detail-val">${warga.name || "-"}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">NIK</span>
+        <span class="detail-val">${warga.nik || "-"}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">No. KK</span>
+        <span class="detail-val">${warga.kk || "-"}</span>
+      </div>
+    </div>
+  `;
+}
+
+els.btnCheckNikSubmit?.addEventListener("click", async () => {
   if (!session) return;
+  const val = (els.nikInputCheck?.value || "").replace(/\D/g, "");
+  const label = checkMode === "nik" ? "NIK" : "No. KK";
+
+  if (val.length !== 16) {
+    renderCheckResultEmpty(`${label} harus 16 digit`, `Anda baru memasukkan ${val.length} digit angka.`);
+    return;
+  }
+
+  renderCheckResultEmpty("Memeriksa database...", `Mencari ${label} ${val} di server koperasi.`);
   try {
-    const data = await apiPost({ action: "stats", token: session.token });
-    if (data.ok && data.stats) {
-      els.statCount.textContent = data.stats.count ?? 0;
-      els.statLpg.textContent = data.stats.lpg ?? 0;
-      els.statOil.textContent = data.stats.oil ?? 0;
+    const payload = {
+      action: "lookupNik",
+      token: session.token
+    };
+    if (checkMode === "nik") payload.nik = val;
+    else payload.kk = val;
+
+    const data = await apiPost(payload);
+    if (data.ok && data.found && data.warga) {
+      renderCheckResultSuccess(data.warga, `${label}: ${val}`);
+    } else {
+      renderCheckResultEmpty(
+        `${label} tidak ditemukan`,
+        data.message || `Pastikan ${label} sudah terdaftar di daftar Anggota / Penerima.`
+      );
     }
-  } catch (_) {}
+  } catch (err) {
+    renderCheckResultEmpty("Gagal memeriksa data", err.message);
+  }
+});
+
+// --- Dashboard: Daftar Transaksi Terbaru + Pagination + Search ---
+function getFilteredRecentRows() {
+  const q = (els.globalSearch?.value || "").trim().toLowerCase();
+  if (!q) return allRecentRows;
+  return allRecentRows.filter((r) => {
+    const hay = `${r.id || ""} ${r.time || ""} ${r.nik || ""} ${r.kk || ""} ${r.name || ""} ${r.product || ""} ${r.cashier || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function renderRecentTransactions() {
+  if (!els.recentRows) return;
+  const filtered = getFilteredRecentRows();
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const start = (currentPage - 1) * pageSize;
+  const pageItems = filtered.slice(start, start + pageSize);
+
+  if (!pageItems.length) {
+    els.recentRows.innerHTML = `<tr><td colspan="6" class="td-loading">Tidak ada data transaksi.</td></tr>`;
+  } else {
+    els.recentRows.innerHTML = pageItems
+      .map((r, idx) => {
+        const txId = r.id || `TX-${String(start + idx + 1).padStart(3, "0")}`;
+        const idNum = r.nik || r.kk || "-";
+        const kasir = r.cashier || "-";
+        return `<tr>
+          <td>${txId}</td>
+          <td>${r.time || "-"}</td>
+          <td>${idNum}</td>
+          <td>${r.product || "-"}</td>
+          <td>${r.qty ?? "-"}</td>
+          <td>${kasir}</td>
+        </tr>`;
+      })
+      .join("");
+  }
+
+  if (els.paginationInfo) els.paginationInfo.textContent = `of ${total} Results`;
+  if (els.pageNumberDisplay) els.pageNumberDisplay.textContent = `Hal ${currentPage} / ${totalPages}`;
+  if (els.btnPrevPage) els.btnPrevPage.disabled = currentPage <= 1;
+  if (els.btnNextPage) els.btnNextPage.disabled = currentPage >= totalPages;
 }
 
 async function loadRecentTransactions() {
   if (!session || !els.recentRows) return;
-  els.recentRows.innerHTML = `<tr><td colspan="4">Memuat data...</td></tr>`;
+  els.recentRows.innerHTML = `<tr><td colspan="6" class="td-loading">Memuat data...</td></tr>`;
   try {
     const data = await apiPost({ action: "history", token: session.token });
-    const rows = (data.rows || []).slice(0, 5);
-    if (!rows.length) {
-      els.recentRows.innerHTML = `<tr><td colspan="4">Belum ada transaksi.</td></tr>`;
-      return;
-    }
-    els.recentRows.innerHTML = rows
-      .map((r) => `<tr><td>${r.time}</td><td>${r.product}</td><td>${r.name}</td><td>${r.qty}</td></tr>`)
-      .join("");
+    allRecentRows = data.rows || [];
+    currentPage = 1;
+    renderRecentTransactions();
   } catch (err) {
-    els.recentRows.innerHTML = `<tr><td colspan="4">${err.message}</td></tr>`;
+    els.recentRows.innerHTML = `<tr><td colspan="6" class="td-loading">${err.message}</td></tr>`;
   }
 }
 
-els.refreshDashboardBtn?.addEventListener("click", () => {
-  refreshStats();
-  loadRecentTransactions();
+els.pageSizeSelect?.addEventListener("change", () => {
+  pageSize = Number(els.pageSizeSelect.value) || 10;
+  currentPage = 1;
+  renderRecentTransactions();
+});
+els.btnPrevPage?.addEventListener("click", () => {
+  if (currentPage > 1) {
+    currentPage--;
+    renderRecentTransactions();
+  }
+});
+els.btnNextPage?.addEventListener("click", () => {
+  currentPage++;
+  renderRecentTransactions();
+});
+els.globalSearch?.addEventListener("input", () => {
+  currentPage = 1;
+  renderRecentTransactions();
 });
 
+// --- Info Database Google Sheets ---
 async function loadActiveDbInfo() {
-  if (!session || !els.activeDbName) return;
-  els.activeDbName.textContent = "Memuat info database...";
+  if (!session) return;
+  if (els.activeDbName) els.activeDbName.textContent = "Memuat info database...";
   if (els.activeDbLink) {
     els.activeDbLink.textContent = "";
     els.activeDbLink.removeAttribute("href");
@@ -465,22 +663,30 @@ async function loadActiveDbInfo() {
   try {
     const data = await apiPost({ action: "getDbInfo", token: session.token });
     if (data.ok) {
-      els.activeDbName.textContent = data.name || "Tanpa Nama";
-      if (els.activeDbLink && data.url) {
-        els.activeDbLink.href = data.url;
-        els.activeDbLink.textContent = "Buka Spreadsheet ↗";
-      }
-      if (els.sheetUrl && !els.sheetUrl.value) {
-        els.sheetUrl.value = data.url || "";
+      const dbName = data.name || "Tanpa Nama";
+      if (els.activeDbName) els.activeDbName.textContent = dbName;
+      if (els.activeDbLabel) els.activeDbLabel.textContent = dbName;
+      if (data.url) {
+        if (els.activeDbLink) {
+          els.activeDbLink.href = data.url;
+          els.activeDbLink.textContent = "Buka Spreadsheet ↗";
+        }
+        if (els.sheetsViewLink) {
+          els.sheetsViewLink.href = data.url;
+        }
+        if (els.sheetUrl && !els.sheetUrl.value) {
+          els.sheetUrl.value = data.url;
+        }
       }
     } else {
-      els.activeDbName.textContent = "Gagal memuat info database.";
+      if (els.activeDbName) els.activeDbName.textContent = "Gagal memuat info database.";
     }
   } catch (err) {
-    els.activeDbName.textContent = "Error: " + err.message;
+    if (els.activeDbName) els.activeDbName.textContent = "Error: " + err.message;
   }
 }
 
+// --- Transaksi Baru & Lookup NIK ---
 async function lookupWargaByNik(nik, force = false) {
   const cleanNik = String(nik || "").replace(/\D/g, "");
   if (cleanNik.length !== 16 || !session) return false;
@@ -508,18 +714,18 @@ async function lookupWargaByNik(nik, force = false) {
   }
 }
 
-els.nik.addEventListener("input", () => {
+els.nik?.addEventListener("input", () => {
   const cleanNik = els.nik.value.replace(/\D/g, "");
   if (cleanNik !== els.nik.value) els.nik.value = cleanNik;
   if (cleanNik.length === 16) lookupWargaByNik(cleanNik);
 });
 
-els.kk.addEventListener("input", () => {
+els.kk?.addEventListener("input", () => {
   const cleanKk = els.kk.value.replace(/\D/g, "");
   if (cleanKk !== els.kk.value) els.kk.value = cleanKk;
 });
 
-els.saveTx.addEventListener("click", async () => {
+els.saveTx?.addEventListener("click", async () => {
   if (!session) return;
   els.saveTx.disabled = true;
   setMsg(els.txMsg, "Menyimpan transaksi...");
@@ -548,7 +754,6 @@ els.saveTx.addEventListener("click", async () => {
     lastLookedUpNik = payload.nik;
     els.qty.value = "1";
     setSelectedProduct("LPG 3 KG");
-    await refreshStats();
     await loadRecentTransactions();
     showPopup("success", "Transaksi Berhasil", okMsg);
   } catch (err) {
@@ -559,15 +764,16 @@ els.saveTx.addEventListener("click", async () => {
   }
 });
 
-els.loadHistory.addEventListener("click", async () => {
+// --- Tab Riwayat ---
+els.loadHistory?.addEventListener("click", async () => {
   if (!session) return;
   els.historyRows.innerHTML = `<tr><td colspan="5">Memuat...</td></tr>`;
   try {
     const data = await apiPost({
       action: "history",
       token: session.token,
-      fromDate: document.getElementById("fromDate").value,
-      toDate: document.getElementById("toDate").value
+      fromDate: els.fromDate?.value || "",
+      toDate: els.toDate?.value || ""
     });
     const rows = data.rows || [];
     if (!rows.length) {
@@ -715,7 +921,7 @@ function extractId16(text, keywordRegex) {
   return fallback[0] || "";
 }
 
-els.scanBtn.addEventListener("click", async () => {
+els.scanBtn?.addEventListener("click", async () => {
   const ktpInput = document.getElementById("ktpPhoto");
   const kkInput = document.getElementById("kkPhoto");
   const ktpFile = ktpInput.files[0];
@@ -784,19 +990,11 @@ els.scanBtn.addEventListener("click", async () => {
     if (!saved || !saved.token) return;
 
     session = saved;
-    const isAdmin = session.role === "SUPERADMIN";
-    els.roleAdminPill?.classList.toggle("active", isAdmin);
-    els.roleKasirPill?.classList.toggle("active", !isAdmin);
-
-    if (els.userName) els.userName.textContent = session.name || session.username;
-    if (els.cashier) els.cashier.value = session.username;
-    els.settingsTab?.classList.toggle("hidden", !isAdmin);
+    applySessionUI();
 
     els.loginView.classList.add("hidden");
     els.appView.classList.remove("hidden");
     switchTab("dashboard");
-    refreshStats();
-    loadRecentTransactions();
   } catch (_) {
     localStorage.removeItem(STORAGE_SESSION_KEY);
   }
