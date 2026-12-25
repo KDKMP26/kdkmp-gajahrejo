@@ -57,6 +57,7 @@
         <!-- TOPBAR -->
         <div class="dash-topbar">
           <div class="dash-topbar-left">
+            <button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Buka/Tutup Menu">☰</button>
             <span class="dash-title" id="dashTopTitle">Dasbor · KDS-SUBSIDI</span>
             <span class="dash-badge">Hari ini</span>
           </div>
@@ -71,8 +72,8 @@
         </div>
 
         <div class="dash-body">
-          <!-- SIDEBAR KIRI DENGAN SUBMENU -->
-          <nav class="dash-sidebar tabs">
+          <!-- SIDEBAR KIRI DENGAN SUBMENU (Default tersembunyi) -->
+          <nav id="dashSidebar" class="dash-sidebar tabs collapsed">
             <button data-tab="dashboard" class="active">Dashboard</button>
             <button data-tab="purchase">Transaksi</button>
             <button data-tab="history">Riwayat</button>
