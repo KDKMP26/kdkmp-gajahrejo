@@ -3,6 +3,8 @@ const STORAGE_LOGO_KEY = "kds_custom_logo";
 const STORAGE_NAME_KEY = "kds_custom_app_name";
 const STORAGE_TAGLINE_KEY = "kds_custom_app_tagline";
 const STORAGE_SESSION_KEY = "kds_session";
+const STORAGE_INV_KEY = "kds_inventory_items";
+
 const DEFAULT_API_URL = window.APP_CONFIG?.API_URL || "";
 const APP_NAME = window.APP_CONFIG?.APP_NAME || "KDS-SUBSIDI";
 const APP_TAGLINE = window.APP_CONFIG?.APP_TAGLINE || "Sistem Layanan & Transaksi Koperasi";
@@ -107,6 +109,19 @@ const els = {
   txMsg: document.getElementById("txMsg"),
   scanBtn: document.getElementById("scanBtn"),
   ocrMsg: document.getElementById("ocrMsg"),
+
+  // Inventory Barang
+  invListRows: document.getElementById("invListRows"),
+  invLowRows: document.getElementById("invLowRows"),
+  invSelectExisting: document.getElementById("invSelectExisting"),
+  invCode: document.getElementById("invCode"),
+  invName: document.getElementById("invName"),
+  invUnit: document.getElementById("invUnit"),
+  invMinStock: document.getElementById("invMinStock"),
+  invQty: document.getElementById("invQty"),
+  invQtyLabel: document.getElementById("invQtyLabel"),
+  invSaveBtn: document.getElementById("invSaveBtn"),
+  invMsg: document.getElementById("invMsg"),
 
   // Riwayat
   fromDate: document.getElementById("fromDate"),
@@ -395,6 +410,9 @@ function switchTab(tabName) {
   const panels = [
     "dashboardTab",
     "purchaseTab",
+    "invListTab",
+    "invAddTab",
+    "invLowTab",
     "historyTab",
     "settingsDbTab",
     "settingsRulesTab",
@@ -406,6 +424,9 @@ function switchTab(tabName) {
   const map = {
     dashboard: "dashboardTab",
     purchase: "purchaseTab",
+    "inv-list": "invListTab",
+    "inv-add": "invAddTab",
+    "inv-low": "invLowTab",
     history: "historyTab",
     "settings-db": "settingsDbTab",
     "settings-rules": "settingsRulesTab",
@@ -421,6 +442,9 @@ function switchTab(tabName) {
     loadRecentTransactions();
     loadActiveDbInfo();
   }
+  if (tabName === "inv-list") renderInventoryList();
+  if (tabName === "inv-add") renderInventorySelectOptions();
+  if (tabName === "inv-low") renderLowStockList();
   if (tabName === "settings-db") {
     loadActiveDbInfo();
   }
@@ -762,6 +786,149 @@ els.saveTx?.addEventListener("click", async () => {
   } finally {
     els.saveTx.disabled = false;
   }
+});
+
+// --- INVENTORY BARANG (DAFTAR, TAMBAH STOK & STOK MENIPIS) ---
+const DEFAULT_INVENTORY = [
+  { code: "LPG-3KG", name: "LPG 3 KG", unit: "Tabung", stock: 25, minStock: 10 },
+  { code: "MYK-KITA", name: "MINYAK KITA", unit: "Pouch", stock: 8, minStock: 15 }
+];
+
+function getInventory() {
+  try {
+    const raw = localStorage.getItem(STORAGE_INV_KEY);
+    if (!raw) {
+      localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(DEFAULT_INVENTORY));
+      return [...DEFAULT_INVENTORY];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [...DEFAULT_INVENTORY];
+  } catch {
+    return [...DEFAULT_INVENTORY];
+  }
+}
+
+function saveInventory(items) {
+  localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(items));
+}
+
+function renderInventoryList() {
+  if (!els.invListRows) return;
+  const items = getInventory();
+  if (!items.length) {
+    els.invListRows.innerHTML = `<tr><td colspan="7" class="td-loading">Belum ada data barang.</td></tr>`;
+    return;
+  }
+  els.invListRows.innerHTML = items
+    .map((item) => {
+      const isLow = item.stock <= item.minStock;
+      const badge = isLow
+        ? `<span style="background:#fee2e2;color:#b42318;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;">Menipis</span>`
+        : `<span style="background:#dcfce7;color:#15803d;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;">Aman</span>`;
+      return `<tr>
+        <td><b>${item.code}</b></td>
+        <td>${item.name}</td>
+        <td>${item.unit}</td>
+        <td><b>${item.stock}</b></td>
+        <td>${item.minStock}</td>
+        <td>${badge}</td>
+        <td>
+          <button type="button" class="secondary" style="padding:5px 10px;font-size:12px;" onclick="quickRestock('${item.code}')">+ Stok</button>
+        </td>
+      </tr>`;
+    })
+    .join("");
+}
+
+function renderLowStockList() {
+  if (!els.invLowRows) return;
+  const lowItems = getInventory().filter((item) => item.stock <= item.minStock);
+  if (!lowItems.length) {
+    els.invLowRows.innerHTML = `<tr><td colspan="6" class="td-loading">Semua stok barang dalam kondisi aman!</td></tr>`;
+    return;
+  }
+  els.invLowRows.innerHTML = lowItems
+    .map(
+      (item) => `<tr>
+        <td><b>${item.code}</b></td>
+        <td>${item.name}</td>
+        <td style="color:#b42318;font-weight:700;">${item.stock}</td>
+        <td>${item.minStock}</td>
+        <td>${item.unit}</td>
+        <td>
+          <button type="button" class="primary" style="padding:5px 10px;font-size:12px;" onclick="quickRestock('${item.code}')">Tambah Stok</button>
+        </td>
+      </tr>`
+    )
+    .join("");
+}
+
+function renderInventorySelectOptions() {
+  if (!els.invSelectExisting) return;
+  const items = getInventory();
+  els.invSelectExisting.innerHTML =
+    `<option value="">-- Tambah Barang Baru --</option>` +
+    items.map((it) => `<option value="${it.code}">${it.code} - ${it.name} (Stok: ${it.stock})</option>`).join("");
+}
+
+window.quickRestock = function (code) {
+  switchTab("inv-add");
+  if (els.invSelectExisting) {
+    els.invSelectExisting.value = code;
+    els.invSelectExisting.dispatchEvent(new Event("change"));
+  }
+};
+
+els.invSelectExisting?.addEventListener("change", () => {
+  const code = els.invSelectExisting.value;
+  if (!code) {
+    if (els.invCode) { els.invCode.value = ""; els.invCode.disabled = false; }
+    if (els.invName) els.invName.value = "";
+    if (els.invUnit) els.invUnit.value = "";
+    if (els.invMinStock) els.invMinStock.value = "10";
+    if (els.invQtyLabel) els.invQtyLabel.childNodes[0].textContent = "Jumlah Stok Awal ";
+    return;
+  }
+  const found = getInventory().find((it) => it.code === code);
+  if (found) {
+    if (els.invCode) { els.invCode.value = found.code; els.invCode.disabled = true; }
+    if (els.invName) els.invName.value = found.name;
+    if (els.invUnit) els.invUnit.value = found.unit;
+    if (els.invMinStock) els.invMinStock.value = found.minStock;
+    if (els.invQtyLabel) els.invQtyLabel.childNodes[0].textContent = "Jumlah Stok Masuk (+ Tambahan) ";
+  }
+});
+
+els.invSaveBtn?.addEventListener("click", () => {
+  const existingCode = els.invSelectExisting?.value || "";
+  const code = (els.invCode?.value || "").trim().toUpperCase();
+  const name = (els.invName?.value || "").trim();
+  const unit = (els.invUnit?.value || "").trim() || "Pcs";
+  const minStock = Number(els.invMinStock?.value || 0);
+  const qty = Number(els.invQty?.value || 0);
+
+  if (!code || !name || qty <= 0) {
+    return setMsg(els.invMsg, "Kode, nama barang, dan jumlah stok (> 0) wajib diisi.", true);
+  }
+
+  const items = getInventory();
+  const idx = items.findIndex((it) => it.code === (existingCode || code));
+
+  if (idx >= 0) {
+    items[idx].name = name;
+    items[idx].unit = unit;
+    items[idx].minStock = minStock;
+    items[idx].stock += qty;
+    saveInventory(items);
+    setMsg(els.invMsg, `Stok ${name} berhasil ditambah (+${qty}). Total stok: ${items[idx].stock} ${unit}.`);
+  } else {
+    items.push({ code, name, unit, stock: qty, minStock });
+    saveInventory(items);
+    setMsg(els.invMsg, `Barang baru "${name}" berhasil ditambahkan dengan stok ${qty} ${unit}.`);
+  }
+
+  renderInventorySelectOptions();
+  if (els.invQty) els.invQty.value = "10";
 });
 
 // --- Tab Riwayat ---
