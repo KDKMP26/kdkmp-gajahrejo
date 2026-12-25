@@ -787,32 +787,17 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 18px
   }
 }
 
-/* RESPONSIVE DESKTOP */
-@media(min-width: 900px) {
-  .dash-body {
-    padding-left: 280px;
-  }
-  .dash-sidebar {
-    transform: translateX(0) !important;
-    position: absolute;
-    height: auto;
-    border-right: 1px solid #e5e7eb;
-    box-shadow: none;
-  }
-  .sidebar-header {
-    display: none;
-  }
-  .sidebar-overlay {
-    display: none !important;
-  }
-  .sidebar-close {
-    display: none;
-  }
-  .menu-toggle {
-    display: none;
-  }
+/* === TAMPILKAN TOMBOL MENU (DRAWER) DI SEMUA LAYAR === */
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 
+.dash-sidebar {
+  z-index: 1000;
+}
 /* === RESPONSIVE KHUSUS LAYAR HP (MOBILE) === */
 @media (max-width: 640px) {
   main {
