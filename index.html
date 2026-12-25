@@ -128,7 +128,7 @@
                 <button data-tab="settings-rules">
                   <i class="fa-solid fa-sliders"></i> Manajemen Kuota
                 </button>
-                <button data-tab="purchase">
+                <button data-tab="members">
                   <i class="fa-solid fa-users"></i> Anggota / Penerima
                 </button>
                 <button data-tab="settings-pass">
@@ -366,6 +366,60 @@
                     </thead>
                     <tbody id="invLowRows">
                       <tr><td colspan="6" class="td-loading">Memuat data...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 2E: ANGGOTA / PENERIMA -->
+            <section id="membersTab" class="hidden">
+              <div class="check-nik-card">
+                <div class="card-header-row">
+                  <div>
+                    <h2>Data Anggota / Penerima</h2>
+                    <small class="header-sub">Tersinkron langsung dengan tab <code class="code-tab">Data_Warga</code> di Google Sheets</small>
+                  </div>
+                  <button type="button" id="refreshMembersBtn" class="secondary">
+                    <i class="fa-solid fa-rotate"></i> Muat Ulang
+                  </button>
+                </div>
+
+                <!-- Form Tambah Anggota Baru -->
+                <div class="scanbox" style="margin-bottom:16px;">
+                  <b>Tambah Anggota / Warga Baru</b>
+                  <p class="hint">Masukkan NIK (16 digit), Nomor KK (16 digit), dan Nama sesuai KTP.</p>
+                  <div class="grid">
+                    <label>NIK (16 digit)
+                      <input id="memNik" inputmode="numeric" maxlength="16" placeholder="16 digit NIK">
+                    </label>
+                    <label>Nomor KK (16 digit)
+                      <input id="memKk" inputmode="numeric" maxlength="16" placeholder="16 digit No. KK">
+                    </label>
+                  </div>
+                  <label>Nama Lengkap
+                    <input id="memName" placeholder="Nama lengkap sesuai KTP">
+                  </label>
+                  <button type="button" id="addMemberBtn" class="primary full">
+                    <i class="fa-solid fa-user-plus"></i> Simpan Anggota Baru
+                  </button>
+                  <p id="memMsg" class="msg"></p>
+                </div>
+
+                <!-- Pencarian & Tabel Anggota -->
+                <input type="text" id="memberSearch" placeholder="Cari NIK, No. KK, atau nama anggota..." style="margin-bottom:10px;">
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>NO</th>
+                        <th>NIK</th>
+                        <th>NO. KK</th>
+                        <th>NAMA LENGKAP</th>
+                      </tr>
+                    </thead>
+                    <tbody id="membersRows">
+                      <tr><td colspan="4" class="td-loading">Belum dimuat.</td></tr>
                     </tbody>
                   </table>
                 </div>
