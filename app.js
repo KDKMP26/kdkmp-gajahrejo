@@ -553,8 +553,31 @@ function renderCheckResultEmpty(title, desc) {
   `;
 }
 
-function renderCheckResultSuccess(warga, labelCode) {
+function renderCheckResultSuccess(warga, labelCode, quota = null) {
   if (!els.checkResultBox) return;
+  let quotaHtml = "";
+
+  if (quota) {
+    const lpgRem = quota.lpg.remaining;
+    const oilRem = quota.oil.remaining;
+    const lpgColor = lpgRem > 0 ? "#15803d" : "#b42318";
+    const oilColor = oilRem > 0 ? "#15803d" : "#b42318";
+
+    const lpgText = lpgRem > 0 ? `${lpgRem} ${quota.lpg.unit}` : `Habis (0 ${quota.lpg.unit})`;
+    const oilText = oilRem > 0 ? `${oilRem} ${quota.oil.unit}` : `Habis (0 ${quota.oil.unit})`;
+
+    quotaHtml = `
+      <div class="detail-item" style="margin-top:8px;padding-top:8px;border-top:1px solid #bbf7d0;">
+        <span class="detail-label">Sisa ${quota.lpg.label} hari ini</span>
+        <span class="detail-val" style="color:${lpgColor};">${lpgText}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-label">Sisa ${quota.oil.label} hari ini</span>
+        <span class="detail-val" style="color:${oilColor};">${oilText}</span>
+      </div>
+    `;
+  }
+
   els.checkResultBox.className = "result-box result-success";
   els.checkResultBox.innerHTML = `
     <div class="result-success-header">
@@ -573,6 +596,7 @@ function renderCheckResultSuccess(warga, labelCode) {
         <span class="detail-label">No. KK</span>
         <span class="detail-val">${warga.kk || "-"}</span>
       </div>
+      ${quotaHtml}
     </div>
   `;
 }
@@ -598,7 +622,7 @@ els.btnCheckNikSubmit?.addEventListener("click", async () => {
 
     const data = await apiPost(payload);
     if (data.ok && data.found && data.warga) {
-      renderCheckResultSuccess(data.warga, `${label}: ${val}`);
+      renderCheckResultSuccess(data.warga, `${label}: ${val}`, data.quota);
     } else {
       renderCheckResultEmpty(
         `${label} tidak ditemukan`,
