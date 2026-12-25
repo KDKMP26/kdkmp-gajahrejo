@@ -821,6 +821,27 @@ els.saveTx?.addEventListener("click", async () => {
       return;
     }
 
+    // --- KURANGI STOK LOKAL AGAR TAMPILAN LANGSUNG BERUBAH ---
+    const upperProd = payload.product.toUpperCase();
+    const targetCode = upperProd.includes("LPG")
+      ? "LPG-3KG"
+      : upperProd.includes("MINYAK")
+        ? "MYK-KITA"
+        : "";
+
+    if (targetCode) {
+      const items = getInventory();
+      const idx = items.findIndex((it) => it.code === targetCode);
+      if (idx >= 0) {
+        items[idx].stock = Math.max(0, items[idx].stock - payload.qty);
+        saveInventory(items);
+        renderInventoryList();
+        renderLowStockList();
+        renderInventorySelectOptions();
+        renderOpnameSelectOptions();
+      }
+    }
+
     const okMsg = data.message || "Transaksi tersimpan.";
     setMsg(els.txMsg, okMsg, false);
     lastLookedUpNik = payload.nik;
