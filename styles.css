@@ -787,3 +787,67 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 18px
     display: none;
   }
 }
+
+/* === RESPONSIVE KHUSUS LAYAR HP (MOBILE) === */
+@media (max-width: 640px) {
+  main {
+    padding: 0 8px;
+    margin: 10px auto;
+  }
+
+  .dash-content {
+    padding: 10px;
+  }
+
+  .check-nik-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .scanbox {
+    padding: 12px;
+  }
+
+  /* Ubah semua form 2 kolom (NIK/KK, Jumlah/Kasir, dll) menjadi 1 kolom penuh */
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* Rapikan header kartu & tombol Muat Ulang / Tambah */
+  .card-header-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-header-row button,
+  .card-header-row .btn-sheets-link {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Rapikan grup input Cek NIK/KK di Dashboard */
+  .check-input-group {
+    flex-direction: column;
+  }
+
+  .check-input-group .btn-check-nik {
+    width: 100%;
+  }
+
+  /* Perkecil font sedikit pada tabel & pagination agar muat lebih banyak kolom */
+  th, td {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .table-pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .pagination-right {
+    justify-content: space-between;
+  }
+}
