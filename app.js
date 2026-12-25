@@ -123,6 +123,16 @@ const els = {
   invSaveBtn: document.getElementById("invSaveBtn"),
   invMsg: document.getElementById("invMsg"),
 
+  // Anggota / Penerima
+  memNik: document.getElementById("memNik"),
+  memKk: document.getElementById("memKk"),
+  memName: document.getElementById("memName"),
+  addMemberBtn: document.getElementById("addMemberBtn"),
+  memMsg: document.getElementById("memMsg"),
+  memberSearch: document.getElementById("memberSearch"),
+  refreshMembersBtn: document.getElementById("refreshMembersBtn"),
+  membersRows: document.getElementById("membersRows"),
+
   // Riwayat
   fromDate: document.getElementById("fromDate"),
   toDate: document.getElementById("toDate"),
@@ -413,6 +423,7 @@ function switchTab(tabName) {
     "invListTab",
     "invAddTab",
     "invLowTab",
+    "membersTab",
     "historyTab",
     "settingsDbTab",
     "settingsRulesTab",
@@ -427,6 +438,7 @@ function switchTab(tabName) {
     "inv-list": "invListTab",
     "inv-add": "invAddTab",
     "inv-low": "invLowTab",
+    members: "membersTab",
     history: "historyTab",
     "settings-db": "settingsDbTab",
     "settings-rules": "settingsRulesTab",
@@ -445,6 +457,7 @@ function switchTab(tabName) {
   if (tabName === "inv-list") renderInventoryList();
   if (tabName === "inv-add") renderInventorySelectOptions();
   if (tabName === "inv-low") renderLowStockList();
+  if (tabName === "members") loadMembers();
   if (tabName === "settings-db") {
     loadActiveDbInfo();
   }
@@ -929,6 +942,98 @@ els.invSaveBtn?.addEventListener("click", () => {
 
   renderInventorySelectOptions();
   if (els.invQty) els.invQty.value = "10";
+});
+
+// --- ANGGOTA / PENERIMA ---
+let allMembers = [];
+
+function renderMembersTable() {
+  if (!els.membersRows) return;
+  const q = (els.memberSearch?.value || "").trim().toLowerCase();
+  const filtered = q
+    ? allMembers.filter((m) =>
+        `${m.nik || ""} ${m.kk || ""} ${m.name || ""}`.toLowerCase().includes(q)
+      )
+    : allMembers;
+
+  if (!filtered.length) {
+    els.membersRows.innerHTML = `<tr><td colspan="4" class="td-loading">Belum ada data anggota.</td></tr>`;
+    return;
+  }
+
+  els.membersRows.innerHTML = filtered
+    .map(
+      (m, i) => `<tr>
+        <td>${i + 1}</td>
+        <td>${m.nik || "-"}</td>
+        <td>${m.kk || "-"}</td>
+        <td><b>${m.name || "-"}</b></td>
+      </tr>`
+    )
+    .join("");
+}
+
+async function loadMembers() {
+  if (!session || !els.membersRows) return;
+  els.membersRows.innerHTML = `<tr><td colspan="4" class="td-loading">Memuat data warga...</td></tr>`;
+  try {
+    const data = await apiPost({ action: "listMembers", token: session.token });
+    if (!data.ok) {
+      els.membersRows.innerHTML = `<tr><td colspan="4" class="td-loading">${data.message || "Gagal memuat data."}</td></tr>`;
+      return;
+    }
+    allMembers = data.rows || [];
+    renderMembersTable();
+  } catch (err) {
+    els.membersRows.innerHTML = `<tr><td colspan="4" class="td-loading">${err.message}</td></tr>`;
+  }
+}
+
+els.memNik?.addEventListener("input", () => {
+  els.memNik.value = els.memNik.value.replace(/\D/g, "");
+});
+els.memKk?.addEventListener("input", () => {
+  els.memKk.value = els.memKk.value.replace(/\D/g, "");
+});
+els.memberSearch?.addEventListener("input", renderMembersTable);
+els.refreshMembersBtn?.addEventListener("click", loadMembers);
+
+els.addMemberBtn?.addEventListener("click", async () => {
+  if (!session) return;
+  const nik = (els.memNik?.value || "").trim();
+  const kk = (els.memKk?.value || "").trim();
+  const name = (els.memName?.value || "").trim();
+
+  if (nik.length !== 16 || kk.length !== 16 || !name) {
+    return setMsg(els.memMsg, "NIK (16 digit), No. KK (16 digit), dan Nama wajib diisi.", true);
+  }
+
+  els.addMemberBtn.disabled = true;
+  setMsg(els.memMsg, "Menyimpan anggota ke Google Sheets...");
+  try {
+    const data = await apiPost({
+      action: "addMember",
+      token: session.token,
+      nik,
+      kk,
+      name
+    });
+    if (!data.ok) {
+      setMsg(els.memMsg, data.message || "Gagal menambahkan anggota.", true);
+      showPopup("error", "Gagal Tambah Anggota", data.message || "Terjadi kesalahan.");
+      return;
+    }
+    setMsg(els.memMsg, data.message || "Anggota berhasil ditambahkan.");
+    if (els.memNik) els.memNik.value = "";
+    if (els.memKk) els.memKk.value = "";
+    if (els.memName) els.memName.value = "";
+    await loadMembers();
+    showPopup("success", "Anggota Tersimpan", `${name} berhasil ditambahkan ke database warga.`);
+  } catch (err) {
+    setMsg(els.memMsg, err.message, true);
+  } finally {
+    els.addMemberBtn.disabled = false;
+  }
 });
 
 // --- Tab Riwayat ---
