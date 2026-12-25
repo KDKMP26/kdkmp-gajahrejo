@@ -56,7 +56,7 @@
     <section id="appView" class="hidden">
       <div class="dash-shell">
         
-        <!-- TOPBAR BARU SESUAI SCREENSHOT -->
+        <!-- TOPBAR -->
         <div class="dash-topbar">
           <div class="dash-topbar-left">
             <button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Buka Menu">
@@ -105,7 +105,7 @@
                 <i class="fa-solid fa-chart-pie"></i> Dashboard
               </button>
               <button data-tab="purchase">
-                <i class="fa-solid fa-address-card"></i> Cek NIK & Kasir <span class="badge-new">New</span>
+                <i class="fa-solid fa-cash-register"></i> Transaksi <span class="badge-new">New</span>
               </button>
               
               <div class="nav-group-collapsible">
@@ -113,9 +113,9 @@
                   <i class="fa-solid fa-cubes"></i> Inventory Barang <i class="fa-solid fa-chevron-down caret-icon"></i>
                 </button>
                 <div class="collapsible-content">
-                  <button data-tab="purchase" class="sub-btn">Daftar Barang</button>
-                  <button data-tab="purchase" class="sub-btn">Tambah Barang</button>
-                  <button data-tab="purchase" class="sub-btn">Stok Menipis</button>
+                  <button data-tab="inv-list" class="sub-btn">Daftar Barang</button>
+                  <button data-tab="inv-add" class="sub-btn">Tambah Stok Barang</button>
+                  <button data-tab="inv-low" class="sub-btn">Stok Menipis</button>
                 </div>
               </div>
 
@@ -217,7 +217,7 @@
                   </table>
                 </div>
 
-                <!-- PAGINATION BARU -->
+                <!-- PAGINATION -->
                 <div class="table-pagination">
                   <div class="pagination-left">
                     <span>Show</span>
@@ -270,6 +270,105 @@
                 </div>
                 <button id="saveTx" class="primary full">Simpan Transaksi</button>
                 <p id="txMsg" class="msg"></p>
+              </div>
+            </section>
+
+            <!-- TAB 2B: DAFTAR BARANG -->
+            <section id="invListTab" class="hidden">
+              <div class="check-nik-card">
+                <div class="card-header-row">
+                  <div>
+                    <h2>Daftar Barang & Stok</h2>
+                    <small class="header-sub">Kelola seluruh stok barang koperasi</small>
+                  </div>
+                  <button type="button" class="primary" onclick="switchTab('inv-add')">
+                    <i class="fa-solid fa-plus"></i> Tambah / Update Stok
+                  </button>
+                </div>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>KODE</th>
+                        <th>NAMA BARANG</th>
+                        <th>SATUAN</th>
+                        <th>STOK</th>
+                        <th>MIN. STOK</th>
+                        <th>STATUS</th>
+                        <th>AKSI</th>
+                      </tr>
+                    </thead>
+                    <tbody id="invListRows">
+                      <tr><td colspan="7" class="td-loading">Memuat data barang...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 2C: TAMBAH / UPDATE STOK BARANG -->
+            <section id="invAddTab" class="hidden">
+              <div class="check-nik-card">
+                <h2>Tambah Barang / Stok Barang</h2>
+                <p class="card-desc">Tambahkan barang baru atau tambahkan jumlah stok ke barang yang sudah ada.</p>
+
+                <label>Pilih Barang yang Sudah Ada (opsional, untuk tambah stok)
+                  <select id="invSelectExisting">
+                    <option value="">-- Tambah Barang Baru --</option>
+                  </select>
+                </label>
+
+                <div class="grid">
+                  <label>Kode Barang
+                    <input id="invCode" placeholder="Contoh: LPG-3KG">
+                  </label>
+                  <label>Nama Barang
+                    <input id="invName" placeholder="Contoh: LPG 3 KG">
+                  </label>
+                </div>
+
+                <div class="grid">
+                  <label>Satuan
+                    <input id="invUnit" placeholder="Tabung / Pouch / Kg">
+                  </label>
+                  <label>Batas Stok Menipis (Min. Stok)
+                    <input id="invMinStock" type="number" min="0" value="10">
+                  </label>
+                </div>
+
+                <label id="invQtyLabel">Jumlah Stok Awal / Tambahan
+                  <input id="invQty" type="number" min="1" value="10">
+                </label>
+
+                <button type="button" id="invSaveBtn" class="primary full">
+                  <i class="fa-solid fa-floppy-disk"></i> Simpan Barang / Tambah Stok
+                </button>
+                <p id="invMsg" class="msg"></p>
+              </div>
+            </section>
+
+            <!-- TAB 2D: STOK MENIPIS -->
+            <section id="invLowTab" class="hidden">
+              <div class="check-nik-card">
+                <h2>Peringatan Stok Menipis</h2>
+                <p class="card-desc">Daftar barang yang jumlah stoknya sudah berada di bawah atau sama dengan batas minimum.</p>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>KODE</th>
+                        <th>NAMA BARANG</th>
+                        <th>STOK SAAT INI</th>
+                        <th>MIN. STOK</th>
+                        <th>SATUAN</th>
+                        <th>TINDAK LANJUT</th>
+                      </tr>
+                    </thead>
+                    <tbody id="invLowRows">
+                      <tr><td colspan="6" class="td-loading">Memuat data...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
 
