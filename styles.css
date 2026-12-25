@@ -21,15 +21,33 @@ body {
   color: #1f2937;
 }
 
+/* === HEADER MODERN CLEAN WHITE (OPSI 1) === */
 header.header-main {
-  background: linear-gradient(110deg, #971d16, #c62828);
-  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #101828;
   padding: 13px max(16px, calc((100% - 1000px)/2));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-height: 64px;
+  border-bottom: 1px solid #eaecf0;
+  box-shadow: 0 4px 20px -2px rgba(16, 24, 40, 0.04);
+}
+
+header.header-main::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #991b1b 0%, #dc2626 50%, #f59e0b 100%);
 }
 
 .brand {
@@ -39,27 +57,31 @@ header.header-main {
 }
 .brand b {
   display: block;
-  letter-spacing: .3px;
+  letter-spacing: -0.02em;
   font-size: 16px;
+  font-weight: 800;
+  color: #101828;
 }
 .brand small {
   display: block;
-  opacity: .85;
-  margin-top: 2px;
-  font-size: 10px;
+  color: #667085;
+  margin-top: 1px;
+  font-size: 11px;
 }
 .mark {
   height: 38px;
   width: 38px;
   border-radius: 10px;
-  background: #fff;
+  background: #ffffff;
+  border: 1px solid #f2f4f7;
+  box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
   color: var(--red);
   display: grid;
   place-items: center;
   font-weight: 900;
   font-size: 20px;
   overflow: hidden;
-  padding: 2px;
+  padding: 3px;
   flex: 0 0 auto;
 }
 .brand-logo {
