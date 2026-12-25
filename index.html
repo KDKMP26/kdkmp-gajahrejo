@@ -9,10 +9,11 @@
   <link rel="icon" type="image/png" href="./icon-192.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <title>KDS-SUBSIDI</title>
 </head>
 <body>
-  <header>
+  <header class="header-main">
     <div class="brand">
       <div class="mark">K</div>
       <div>
@@ -51,213 +52,349 @@
       </details>
     </section>
 
-    <!-- HALAMAN UTAMA (TOPBAR + SIDEBAR + KONTEN) -->
+    <!-- HALAMAN UTAMA -->
     <section id="appView" class="hidden">
       <div class="dash-shell">
-        <!-- TOPBAR -->
+        
+        <!-- TOPBAR BARU SESUAI SCREENSHOT -->
         <div class="dash-topbar">
           <div class="dash-topbar-left">
-            <button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Buka/Tutup Menu">☰</button>
-            <span class="dash-title" id="dashTopTitle">Dasbor · KDS-SUBSIDI</span>
-            <span class="dash-badge">Hari ini</span>
-          </div>
-          <div class="dash-topbar-right">
-            <span>Masuk sebagai</span>
-            <div class="role-pill">
-              <span id="roleAdminPill" class="active">Pemilik</span>
-              <span id="roleKasirPill">Kasir</span>
+            <button type="button" id="menuToggleBtn" class="menu-toggle" aria-label="Buka Menu">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="search-box">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="globalSearch" placeholder="Cari NIK, nama, barang, atau...">
             </div>
-            <button id="logoutBtn" class="outline" style="padding:5px 12px;font-size:0.8rem;">Keluar</button>
+            <button id="logoutBtn" class="topbar-exit-btn" title="Keluar">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </button>
           </div>
         </div>
 
         <div class="dash-body">
-          <!-- SIDEBAR KIRI DENGAN SUBMENU (Default tersembunyi) -->
-          <nav id="dashSidebar" class="dash-sidebar tabs collapsed">
-            <button data-tab="dashboard" class="active">Dashboard</button>
-            <button data-tab="purchase">Transaksi</button>
-            <button data-tab="history">Riwayat</button>
-
-            <div class="nav-group hidden" id="settingsNavGroup">
-              <button type="button" id="settingsParentBtn">Pengaturan ▾</button>
-              <div class="submenu hidden" id="settingsSubmenu">
-                <button type="button" data-tab="settings-db">Database</button>
-                <button type="button" data-tab="settings-rules">Aturan Pembelian</button>
-                <button type="button" data-tab="settings-pass">Ganti Password</button>
-                <button type="button" data-tab="settings-logo">Identitas & Logo</button>
+          <!-- SIDEBAR DRAWER (SISI KIRI) -->
+          <nav id="dashSidebar" class="dash-sidebar collapsed">
+            <div class="sidebar-header">
+              <div class="sidebar-brand">
+                <img id="sidebarLogo" src="./icon-192.png" alt="Logo" class="sidebar-logo-img">
+                <div>
+                  <b id="sidebarBrandName">KDS-SUBSIDI</b>
+                  <small id="sidebarBrandTagline">Sistem Inventory & Validasi NIK</small>
+                </div>
               </div>
+              <button type="button" id="sidebarCloseBtn" class="sidebar-close" aria-label="Tutup">✕</button>
+            </div>
+
+            <div class="sidebar-user-card">
+              <div class="user-avatar">
+                <i class="fa-solid fa-user-tie"></i>
+              </div>
+              <div class="user-info">
+                <b id="userName">Admin Koperasi</b>
+                <span class="user-role-wrapper">
+                  <small>Role: <span id="userRoleText">Admin</span></small>
+                  <span class="role-badge">Admin</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="sidebar-menu-wrapper">
+              <div class="menu-section-title">UTAMA</div>
+              <button data-tab="dashboard" class="active">
+                <i class="fa-solid fa-chart-pie"></i> Dashboard
+              </button>
+              <button data-tab="purchase">
+                <i class="fa-solid fa-address-card"></i> Cek NIK & Kasir <span class="badge-new">New</span>
+              </button>
+              
+              <div class="nav-group-collapsible">
+                <button type="button" class="collapsible-trigger">
+                  <i class="fa-solid fa-cubes"></i> Inventory Barang <i class="fa-solid fa-chevron-down caret-icon"></i>
+                </button>
+                <div class="collapsible-content">
+                  <button data-tab="purchase" class="sub-btn">Daftar Barang</button>
+                  <button data-tab="purchase" class="sub-btn">Tambah Barang</button>
+                  <button data-tab="purchase" class="sub-btn">Stok Menipis</button>
+                </div>
+              </div>
+
+              <button data-tab="history">
+                <i class="fa-solid fa-list-check"></i> Log Transaksi
+              </button>
+
+              <div class="menu-section-title">PENGELOLAAN</div>
+              <div class="nav-group" id="settingsNavGroup">
+                <button data-tab="settings-rules">
+                  <i class="fa-solid fa-sliders"></i> Manajemen Kuota
+                </button>
+                <button data-tab="purchase">
+                  <i class="fa-solid fa-users"></i> Anggota / Penerima
+                </button>
+                <button data-tab="settings-pass">
+                  <i class="fa-solid fa-user-gear"></i> Manajemen Akun
+                </button>
+                <button data-tab="history">
+                  <i class="fa-solid fa-chart-line"></i> Laporan & Audit
+                </button>
+                <button data-tab="settings-db">
+                  <i class="fa-solid fa-file-excel"></i> Integrasi Spreadsheet
+                </button>
+              </div>
+
+              <button data-tab="settings-logo">
+                <i class="fa-solid fa-gears"></i> Pengaturan
+              </button>
+
+              <button id="sidebarLogoutBtn" class="logout-btn-sidebar">
+                <i class="fa-solid fa-right-from-bracket"></i> Keluar
+              </button>
             </div>
           </nav>
 
-          <!-- KONTEN KANAN -->
+          <!-- OVERLAY UNTUK MOBILE SIDEBAR -->
+          <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
+
+          <!-- KONTEN UTAMA -->
           <div class="dash-content">
-            <!-- TAB 1: DASHBOARD -->
+            
+            <!-- STATUS KONEKSI GOOGLE SHEETS -->
+            <div class="sheets-status-card">
+              <div class="status-icon-box">
+                <i class="fa-solid fa-file-excel sheets-icon"></i>
+              </div>
+              <div class="status-text-box">
+                <small class="status-label">Koneksi Google Sheets</small>
+                <div class="status-badge-row">
+                  <span class="status-dot"></span>
+                  <b class="status-title">Terhubung (Online)</b>
+                </div>
+                <small class="status-db-name" id="activeDbLabel">DB_Koperasi_Merah_Putih_Sumberejo</small>
+              </div>
+            </div>
+
+            <!-- TAB 1: DASHBOARD (SEKALIGUS CEK NIK & TRANSAKSI UTAMA) -->
             <section id="dashboardTab">
-              <p class="dash-subtitle">Ringkasan seluruh transaksi layanan koperasi hari ini, lengkap dengan rincian per produk.</p>
+              <!-- KARTU PEMERIKSAAN NIK / NO KK & BATAS KUOTA -->
+              <div class="check-nik-card">
+                <h2>Pemeriksaan NIK / No. KK & Batas Kuota</h2>
+                <p class="card-desc">Pembeli wajib terdaftar di Anggota / Penerima. Pilih cari berdasarkan NIK atau No. KK.</p>
+                
+                <div class="search-type-toggle">
+                  <button type="button" id="btnSearchNik" class="type-btn active">Cari via NIK</button>
+                  <button type="button" id="btnSearchKk" class="type-btn">Cari via No. KK</button>
+                </div>
 
-              <div class="dash-metric-card">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-                  <div>
-                    <span class="dash-metric-label">Total transaksi hari ini</span>
-                    <div class="dash-metric-value"><span id="statCount">0</span> <small style="font-size:1rem;font-weight:500;color:#6b7280;">transaksi</small></div>
-                    <div class="dash-metric-sub" id="dashWelcomeSub">Selamat datang, <span id="userName">Admin</span></div>
+                <div class="check-input-group">
+                  <input type="text" id="nikInputCheck" placeholder="Masukkan 16 digit NIK" maxlength="16">
+                  <button type="button" id="btnCheckNikSubmit" class="btn-check-nik">
+                    <i class="fa-solid fa-magnifying-glass"></i> Cek NIK
+                  </button>
+                </div>
+
+                <!-- HASIL CEK / PROSES -->
+                <div id="checkResultBox" class="result-box empty-state">
+                  <div class="empty-icon-box">
+                    <i class="fa-regular fa-address-card"></i>
                   </div>
-                  <button type="button" id="refreshDashboardBtn" class="outline" style="padding:6px 12px;font-size:0.8rem;">Segarkan</button>
+                  <h3>Belum ada NIK / No. KK diperiksa</h3>
+                  <p>Ketik 16 digit NIK atau No. KK anggota terdaftar di atas untuk mengecek jatah kuota barang.</p>
                 </div>
               </div>
 
-              <!-- Rincian Per Produk -->
-              <div class="breakdown-list">
-                <div class="breakdown-item">
-                  <span>LPG 3 KG</span>
-                  <b><span id="statLpg">0</span> tabung</b>
+              <!-- DAFTAR TRANSAKSI TERBARU -->
+              <div class="recent-transactions-card">
+                <div class="card-header-row">
+                  <div>
+                    <h3>Daftar Transaksi Terbaru</h3>
+                    <small class="header-sub">Tersinkron otomatis ke tab <code class="code-tab">Log_Transaksi</code></small>
+                  </div>
+                  <a id="sheetsViewLink" href="#" target="_blank" class="btn-sheets-link">
+                    Lihat Semua di Google Sheets <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
                 </div>
-                <div class="breakdown-item">
-                  <span>MINYAK KITA</span>
-                  <b><span id="statOil">0</span> pouch</b>
-                </div>
-              </div>
 
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-                <h3 style="margin:0;">5 Transaksi Terakhir</h3>
-                <button type="button" class="primary" style="padding:7px 14px;font-size:0.85rem;" onclick="switchTab('purchase')">+ Catat Transaksi</button>
-              </div>
-              <div class="tablewrap">
-                <table>
-                  <thead><tr><th>Waktu</th><th>Produk</th><th>Nama</th><th>Qty</th></tr></thead>
-                  <tbody id="recentRows"><tr><td colspan="4">Memuat data...</td></tr></tbody>
-                </table>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>ID TRANSAKSI</th>
+                        <th>WAKTU</th>
+                        <th>NIK / KK</th>
+                        <th>PRODUK</th>
+                        <th>QTY</th>
+                        <th>KASIR</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recentRows">
+                      <tr><td colspan="6" class="td-loading">Memuat data...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- PAGINATION BARU -->
+                <div class="table-pagination">
+                  <div class="pagination-left">
+                    <span>Show</span>
+                    <select id="pageSizeSelect">
+                      <option value="5">5</option>
+                      <option value="10" selected>10</option>
+                      <option value="25">25</option>
+                    </select>
+                    <span id="paginationInfo">of 0 Results</span>
+                  </div>
+                  <div class="pagination-right">
+                    <button type="button" id="btnPrevPage" disabled>Sebelumnya</button>
+                    <span id="pageNumberDisplay">Hal 1 / 1</span>
+                    <button type="button" id="btnNextPage" disabled>Berikutnya</button>
+                  </div>
+                </div>
               </div>
             </section>
 
-            <!-- TAB 2: TRANSAKSI -->
+            <!-- TAB 2: TRANSAKSI / CATAT PEMBELIAN -->
             <section id="purchaseTab" class="hidden">
-              <h2 style="margin-top:0;">Catat Pembelian</h2>
-              <label>Jenis produk</label>
-              <div class="product-picker" role="group" aria-label="Jenis produk">
-                <button type="button" class="product-btn active" data-product="LPG 3 KG">LPG 3 KG</button>
-                <button type="button" class="product-btn" data-product="MINYAK KITA">MINYAK KITA</button>
-              </div>
-              <input id="product" type="hidden" value="LPG 3 KG">
-
-              <div class="scanbox">
-                <b>Bantuan Scan KTP & KK (OCR)</b>
-                <p class="hint">Pilih foto KTP dan KK secara terpisah. Hasil OCR harus diperiksa sebelum transaksi disimpan.</p>
-                <div class="grid">
-                  <label>Foto KTP<input id="ktpPhoto" type="file" accept="image/*" capture="environment"></label>
-                  <label>Foto KK<input id="kkPhoto" type="file" accept="image/*" capture="environment"></label>
+              <div class="check-nik-card">
+                <h2>Catat Pembelian Baru</h2>
+                <label>Jenis produk</label>
+                <div class="product-picker" role="group" aria-label="Jenis produk">
+                  <button type="button" class="product-btn active" data-product="LPG 3 KG">LPG 3 KG</button>
+                  <button type="button" class="product-btn" data-product="MINYAK KITA">MINYAK KITA</button>
                 </div>
-                <button type="button" id="scanBtn" class="secondary">Baca Foto KTP & KK</button>
-                <span id="ocrMsg" class="msg"></span>
-              </div>
+                <input id="product" type="hidden" value="LPG 3 KG">
 
-              <div class="grid">
-                <label>NIK<input id="nik" inputmode="numeric" maxlength="16" placeholder="16 digit"></label>
-                <label>Nomor KK<input id="kk" inputmode="numeric" maxlength="16" placeholder="16 digit"></label>
+                <div class="scanbox">
+                  <b>Bantuan Scan KTP & KK (OCR)</b>
+                  <p class="hint">Pilih foto KTP dan KK secara terpisah. Hasil OCR harus diperiksa sebelum transaksi disimpan.</p>
+                  <div class="grid">
+                    <label>Foto KTP<input id="ktpPhoto" type="file" accept="image/*" capture="environment"></label>
+                    <label>Foto KK<input id="kkPhoto" type="file" accept="image/*" capture="environment"></label>
+                  </div>
+                  <button type="button" id="scanBtn" class="secondary">Baca Foto KTP & KK</button>
+                  <span id="ocrMsg" class="msg"></span>
+                </div>
+
+                <div class="grid">
+                  <label>NIK<input id="nik" inputmode="numeric" maxlength="16" placeholder="16 digit"></label>
+                  <label>Nomor KK<input id="kk" inputmode="numeric" maxlength="16" placeholder="16 digit"></label>
+                </div>
+                <label>Nama pembeli<input id="customerName" placeholder="Nama sesuai KTP"></label>
+                <div class="grid">
+                  <label>Jumlah<input id="qty" type="number" min="1" value="1"></label>
+                  <label>Kasir<input id="cashier" disabled></label>
+                </div>
+                <button id="saveTx" class="primary full">Simpan Transaksi</button>
+                <p id="txMsg" class="msg"></p>
               </div>
-              <label>Nama pembeli<input id="customerName" placeholder="Nama sesuai KTP"></label>
-              <div class="grid">
-                <label>Jumlah<input id="qty" type="number" min="1" value="1"></label>
-                <label>Kasir<input id="cashier" disabled></label>
-              </div>
-              <button id="saveTx" class="primary full">Simpan Transaksi</button>
-              <p id="txMsg" class="msg"></p>
-              <p class="hint">Pemeriksaan batas pembelian dilakukan berdasarkan nomor KK dan riwayat pada database aktif.</p>
             </section>
 
             <!-- TAB 3: RIWAYAT -->
             <section id="historyTab" class="hidden">
-              <h2 style="margin-top:0;">Riwayat Transaksi</h2>
-              <div class="grid">
-                <label>Dari tanggal<input type="date" id="fromDate"></label>
-                <label>Sampai tanggal<input type="date" id="toDate"></label>
-              </div>
-              <button id="loadHistory" class="secondary">Muat Riwayat</button>
-              <div class="tablewrap">
-                <table>
-                  <thead><tr><th>Waktu</th><th>Produk</th><th>KK</th><th>Nama</th><th>Qty</th></tr></thead>
-                  <tbody id="historyRows"><tr><td colspan="5">Belum dimuat.</td></tr></tbody>
-                </table>
+              <div class="check-nik-card">
+                <h2>Riwayat Transaksi</h2>
+                <div class="grid">
+                  <label>Dari tanggal<input type="date" id="fromDate"></label>
+                  <label>Sampai tanggal<input type="date" id="toDate"></label>
+                </div>
+                <button id="loadHistory" class="secondary">Muat Riwayat</button>
+                <div class="tablewrap">
+                  <table>
+                    <thead>
+                      <tr><th>Waktu</th><th>Produk</th><th>KK</th><th>Nama</th><th>Qty</th></tr>
+                    </thead>
+                    <tbody id="historyRows">
+                      <tr><td colspan="5">Belum dimuat.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </section>
 
             <!-- SUBMENU 4A: PENGATURAN DATABASE -->
             <section id="settingsDbTab" class="hidden">
-              <h2 style="margin-top:0;">Pengaturan Database</h2>
-              <div class="alert">Hanya akun SUPERADMIN yang dapat mengganti database. Pastikan Spreadsheet tujuan sudah dibagikan dengan akses Editor kepada akun Google yang menjalankan Apps Script.</div>
+              <div class="check-nik-card">
+                <h2>Pengaturan Database</h2>
+                <div class="alert">Hanya akun SUPERADMIN yang dapat mengganti database. Pastikan Spreadsheet tujuan sudah dibagikan dengan akses Editor kepada akun Google yang menjalankan Apps Script.</div>
 
-              <div id="activeDbBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;">
-                <small style="color:#64748b;display:block;margin-bottom:4px;">Spreadsheet yang sedang digunakan:</small>
-                <b id="activeDbName" style="display:block;color:#0f172a;">Memuat...</b>
-                <a id="activeDbLink" href="#" target="_blank" rel="noopener" style="font-size:0.85rem;color:#b42318;word-break:break-all;">-</a>
+                <div id="activeDbBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin-bottom:14px;">
+                  <small style="color:#64748b;display:block;margin-bottom:4px;">Spreadsheet yang sedang digunakan:</small>
+                  <b id="activeDbName" style="display:block;color:#0f172a;">Memuat...</b>
+                  <a id="activeDbLink" href="#" target="_blank" rel="noopener" style="font-size:0.85rem;color:#b42318;word-break:break-all;">-</a>
+                </div>
+
+                <label>Link Google Spreadsheet
+                  <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
+                </label>
+                <button id="testDb" class="secondary">Uji Koneksi</button>
+                <button id="saveDb" class="primary">Simpan Database</button>
+                <p id="dbMsg" class="msg"></p>
               </div>
-
-              <label>Link Google Spreadsheet
-                <input id="sheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/...">
-              </label>
-              <button id="testDb" class="secondary">Uji Koneksi</button>
-              <button id="saveDb" class="primary">Simpan Database</button>
-              <p id="dbMsg" class="msg"></p>
             </section>
 
             <!-- SUBMENU 4B: ATURAN PEMBELIAN -->
             <section id="settingsRulesTab" class="hidden">
-              <h2 style="margin-top:0;">Aturan Pembelian</h2>
-              <p class="dash-subtitle">Atur jeda hari dan batas maksimal pembelian per Nomor KK.</p>
-              <div class="grid">
-                <label>Jeda LPG (hari)<input id="lpgDays" type="number" min="1" max="90" value="7"></label>
-                <label>Batas LPG (tabung)<input id="lpgLimit" type="number" min="1" max="90" value="1"></label>
-                <label>Jeda Minyak (hari)<input id="oilDays" type="number" min="1" max="90" value="3"></label>
-                <label>Batas Minyak (pouch)<input id="oilLimit" type="number" min="1" max="90" value="2"></label>
+              <div class="check-nik-card">
+                <h2>Aturan Pembelian</h2>
+                <p class="dash-subtitle">Atur jeda hari dan batas maksimal pembelian per Nomor KK.</p>
+                <div class="grid">
+                  <label>Jeda LPG (hari)<input id="lpgDays" type="number" min="1" max="90" value="7"></label>
+                  <label>Batas LPG (tabung)<input id="lpgLimit" type="number" min="1" max="90" value="1"></label>
+                  <label>Jeda Minyak (hari)<input id="oilDays" type="number" min="1" max="90" value="3"></label>
+                  <label>Batas Minyak (pouch)<input id="oilLimit" type="number" min="1" max="90" value="2"></label>
+                </div>
+                <button id="saveRules" class="primary">Simpan Aturan</button>
+                <p id="rulesMsg" class="msg"></p>
               </div>
-              <button id="saveRules" class="primary">Simpan Aturan</button>
-              <p id="rulesMsg" class="msg"></p>
             </section>
 
             <!-- SUBMENU 4C: GANTI PASSWORD -->
             <section id="settingsPassTab" class="hidden">
-              <h2 style="margin-top:0;">Ganti Password</h2>
-              <p class="dash-subtitle">Perbarui kata sandi akun yang sedang Anda gunakan.</p>
-              <label>Password lama<input id="oldPass" type="password"></label>
-              <label>Password baru<input id="newPass" type="password"></label>
-              <button id="changePass" class="primary">Ubah Password</button>
-              <p id="passMsg" class="msg"></p>
+              <div class="check-nik-card">
+                <h2>Ganti Password</h2>
+                <p class="dash-subtitle">Perbarui kata sandi akun yang sedang Anda gunakan.</p>
+                <label>Password lama<input id="oldPass" type="password"></label>
+                <label>Password baru<input id="newPass" type="password"></label>
+                <button id="changePass" class="primary">Ubah Password</button>
+                <p id="passMsg" class="msg"></p>
+              </div>
             </section>
 
             <!-- SUBMENU 4D: IDENTITAS & LOGO -->
             <section id="settingsLogoTab" class="hidden">
-              <h2 style="margin-top:0;">Identitas & Logo Aplikasi</h2>
-              <p class="dash-subtitle">Ubah nama koperasi, tagline, dan logo (maks. 2 MB) untuk diterapkan di perangkat ini.</p>
+              <div class="check-nik-card">
+                <h2>Identitas & Logo Aplikasi</h2>
+                <p class="dash-subtitle">Ubah nama koperasi, tagline, dan logo (maks. 2 MB) untuk diterapkan di perangkat ini.</p>
 
-              <div class="grid">
-                <label>Nama Koperasi / Toko
-                  <input id="customBrandName" placeholder="Contoh: Koperasi Maju Jaya">
-                </label>
-                <label>Tagline / Subjudul
-                  <input id="customBrandTagline" placeholder="Contoh: Sistem Layanan & Transaksi">
-                </label>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
-                <button type="button" id="saveBrandBtn" class="primary">Simpan Nama</button>
-                <button type="button" id="resetBrandBtn" class="outline">Reset Nama Bawaan</button>
-              </div>
-              <p id="brandMsg" class="msg"></p>
-
-              <hr>
-
-              <div class="grid" style="align-items:center;">
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <img id="logoPreview" src="./icon-192.png" alt="Preview Logo" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid #ddd;">
-                  <label style="flex:1;">Pilih file logo (PNG/JPG)
-                    <input id="logoFileInput" type="file" accept="image/png,image/jpeg,image/webp">
+                <div class="grid">
+                  <label>Nama Koperasi / Toko
+                    <input id="customBrandName" placeholder="Contoh: Koperasi Maju Jaya">
+                  </label>
+                  <label>Tagline / Subjudul
+                    <input id="customBrandTagline" placeholder="Contoh: Sistem Layanan & Transaksi">
                   </label>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" id="saveLogoBtn" class="primary">Simpan Logo</button>
-                  <button type="button" id="resetLogoBtn" class="outline">Reset Bawaan</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+                  <button type="button" id="saveBrandBtn" class="primary">Simpan Nama</button>
+                  <button type="button" id="resetBrandBtn" class="outline">Reset Nama Bawaan</button>
                 </div>
+                <p id="brandMsg" class="msg"></p>
+
+                <hr>
+
+                <div class="grid" style="align-items:center;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <img id="logoPreview" src="./icon-192.png" alt="Preview Logo" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid #ddd;">
+                    <label style="flex:1;">Pilih file logo (PNG/JPG)
+                      <input id="logoFileInput" type="file" accept="image/png,image/jpeg,image/webp">
+                    </label>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="saveLogoBtn" class="primary">Simpan Logo</button>
+                    <button type="button" id="resetLogoBtn" class="outline">Reset Bawaan</button>
+                  </div>
+                </div>
+                <p id="logoMsg" class="msg"></p>
               </div>
-              <p id="logoMsg" class="msg"></p>
             </section>
           </div>
         </div>
