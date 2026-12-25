@@ -462,12 +462,9 @@ function switchTab(tabName) {
     loadRecentTransactions();
     loadActiveDbInfo();
   }
-  if (tabName === "inv-list") renderInventoryList();
-  if (tabName === "inv-add") {
-    renderInventorySelectOptions();
-    renderOpnameSelectOptions();
-  }
-  if (tabName === "inv-low") renderLowStockList();
+  if (tabName === "inv-list") syncInventoryFromServer();
+  if (tabName === "inv-add") syncInventoryFromServer();
+  if (tabName === "inv-low") syncInventoryFromServer();
   if (tabName === "members") loadMembers();
   if (tabName === "settings-db") {
     loadActiveDbInfo();
@@ -821,26 +818,8 @@ els.saveTx?.addEventListener("click", async () => {
       return;
     }
 
-    // --- KURANGI STOK LOKAL AGAR TAMPILAN LANGSUNG BERUBAH ---
-    const upperProd = payload.product.toUpperCase();
-    const targetCode = upperProd.includes("LPG")
-      ? "LPG-3KG"
-      : upperProd.includes("MINYAK")
-        ? "MYK-KITA"
-        : "";
-
-    if (targetCode) {
-      const items = getInventory();
-      const idx = items.findIndex((it) => it.code === targetCode);
-      if (idx >= 0) {
-        items[idx].stock = Math.max(0, items[idx].stock - payload.qty);
-        saveInventory(items);
-        renderInventoryList();
-        renderLowStockList();
-        renderInventorySelectOptions();
-        renderOpnameSelectOptions();
-      }
-    }
+    // Sinkronkan ulang stok dari Google Sheets agar angka selalu sama
+    await syncInventoryFromServer();
 
     const okMsg = data.message || "Transaksi tersimpan.";
     setMsg(els.txMsg, okMsg, false);
@@ -857,10 +836,10 @@ els.saveTx?.addEventListener("click", async () => {
   }
 });
 
-// --- INVENTORY BARANG (DAFTAR, TAMBAH STOK, OPNAME & STOK MENIPIS) ---
+// --- INVENTORY BARANG (SINKRON LANGSUNG DENGAN GOOGLE SHEETS) ---
 const DEFAULT_INVENTORY = [
-  { code: "LPG-3KG", name: "LPG 3 KG", unit: "Tabung", stock: 25, minStock: 10 },
-  { code: "MYK-KITA", name: "MINYAK KITA", unit: "Pouch", stock: 8, minStock: 15 }
+  { code: "LPG-3KG", name: "LPG 3 KG", unit: "Tabung", stock: 0, minStock: 10 },
+  { code: "MYK-KITA", name: "MINYAK KITA", unit: "Pouch", stock: 0, minStock: 15 }
 ];
 
 function getInventory() {
@@ -879,6 +858,20 @@ function getInventory() {
 
 function saveInventory(items) {
   localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(items));
+}
+
+async function syncInventoryFromServer() {
+  if (!session) return;
+  try {
+    const data = await apiPost({ action: "listInventory", token: session.token });
+    if (data && data.ok && Array.isArray(data.rows)) {
+      saveInventory(data.rows);
+      renderInventoryList();
+      renderLowStockList();
+      renderInventorySelectOptions();
+      renderOpnameSelectOptions();
+    }
+  } catch (_) {}
 }
 
 function renderInventoryList() {
@@ -976,9 +969,11 @@ els.invSelectExisting?.addEventListener("change", () => {
   }
 });
 
-els.invSaveBtn?.addEventListener("click", () => {
+els.invSaveBtn?.addEventListener("click", async () => {
+  if (!session) return setMsg(els.invMsg, "Silakan login ulang terlebih dahulu.", true);
+
   const existingCode = els.invSelectExisting?.value || "";
-  const code = (els.invCode?.value || "").trim().toUpperCase();
+  const code = (existingCode || els.invCode?.value || "").trim().toUpperCase();
   const name = (els.invName?.value || "").trim();
   const unit = (els.invUnit?.value || "").trim() || "Pcs";
   const minStock = Number(els.invMinStock?.value || 0);
@@ -988,25 +983,35 @@ els.invSaveBtn?.addEventListener("click", () => {
     return setMsg(els.invMsg, "Kode, nama barang, dan jumlah stok (> 0) wajib diisi.", true);
   }
 
-  const items = getInventory();
-  const idx = items.findIndex((it) => it.code === (existingCode || code));
+  els.invSaveBtn.disabled = true;
+  setMsg(els.invMsg, "Menyimpan stok ke Google Sheets...");
 
-  if (idx >= 0) {
-    items[idx].name = name;
-    items[idx].unit = unit;
-    items[idx].minStock = minStock;
-    items[idx].stock += qty;
-    saveInventory(items);
-    setMsg(els.invMsg, `Stok ${name} berhasil ditambah (+${qty}). Total stok: ${items[idx].stock} ${unit}.`);
-  } else {
-    items.push({ code, name, unit, stock: qty, minStock });
-    saveInventory(items);
-    setMsg(els.invMsg, `Barang baru "${name}" berhasil ditambahkan dengan stok ${qty} ${unit}.`);
+  try {
+    const data = await apiPost({
+      action: "saveInventory",
+      token: session.token,
+      code,
+      name,
+      unit,
+      minStock,
+      qty
+    });
+
+    if (!data.ok) {
+      setMsg(els.invMsg, data.message || "Gagal menyimpan stok ke Google Sheets.", true);
+      showPopup("error", "Gagal Simpan Stok", data.message || "Terjadi kesalahan saat menulis ke Spreadsheet.");
+      return;
+    }
+
+    await syncInventoryFromServer();
+    setMsg(els.invMsg, data.message || `Stok ${name} berhasil disimpan ke Google Sheets.`);
+    if (els.invQty) els.invQty.value = "10";
+    showPopup("success", "Stok Tersimpan", data.message || `Stok ${name} berhasil ditambahkan.`);
+  } catch (err) {
+    setMsg(els.invMsg, "Gagal terhubung ke server: " + err.message, true);
+  } finally {
+    els.invSaveBtn.disabled = false;
   }
-
-  renderInventorySelectOptions();
-  renderOpnameSelectOptions();
-  if (els.invQty) els.invQty.value = "10";
 });
 
 // --- OPNAME STOK (PENYESUAIAN FISIK) ---
@@ -1036,16 +1041,10 @@ els.saveOpnameBtn?.addEventListener("click", async () => {
   setMsg(els.opnameMsg, "Menyimpan hasil opname...");
 
   try {
-    // 1. Update lokal agar UI langsung berubah
     const items = getInventory();
     const idx = items.findIndex((it) => it.code === code);
     const foundItem = idx >= 0 ? items[idx] : {};
-    if (idx >= 0) {
-      items[idx].stock = physicalStock;
-      saveInventory(items);
-    }
 
-    // 2. Kirim ke Google Sheets (tab Inventory & Log_Opname)
     const data = await apiPost({
       action: "saveOpname",
       token: session.token,
@@ -1063,11 +1062,9 @@ els.saveOpnameBtn?.addEventListener("click", async () => {
       return;
     }
 
+    await syncInventoryFromServer();
     setMsg(els.opnameMsg, data.message);
     if (els.opnameNote) els.opnameNote.value = "";
-    renderInventoryList();
-    renderInventorySelectOptions();
-    renderOpnameSelectOptions();
     showPopup("success", "Opname Tersimpan", data.message);
   } catch (err) {
     setMsg(els.opnameMsg, err.message, true);
