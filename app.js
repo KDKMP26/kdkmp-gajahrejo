@@ -50,6 +50,8 @@ const els = {
   brandTagline: document.getElementById("brandTagline"),
   footerText: document.getElementById("footerText"),
   dashTopTitle: document.getElementById("dashTopTitle"),
+  menuToggleBtn: document.getElementById("menuToggleBtn"),
+  dashSidebar: document.getElementById("dashSidebar"),
   roleAdminPill: document.getElementById("roleAdminPill"),
   roleKasirPill: document.getElementById("roleKasirPill"),
   loginView: document.getElementById("loginView"),
@@ -175,6 +177,11 @@ function setMsg(el, text, isError = false) {
   el.textContent = text;
   el.style.color = isError ? "#b42318" : "#067647";
 }
+
+// --- Buka / Tutup Sidebar Kiri (Tombol Garis Tiga ☰) ---
+els.menuToggleBtn?.addEventListener("click", () => {
+  els.dashSidebar?.classList.toggle("collapsed");
+});
 
 // --- Pengaturan Ganti Nama & Tagline ---
 els.saveBrandBtn?.addEventListener("click", () => {
@@ -346,6 +353,9 @@ function switchTab(tabName) {
   };
   const targetId = map[tabName] || "dashboardTab";
   document.getElementById(targetId)?.classList.remove("hidden");
+
+  // Otomatis sembunyikan kembali sidebar setelah memilih menu
+  els.dashSidebar?.classList.add("collapsed");
 
   if (tabName === "dashboard") {
     refreshStats();
