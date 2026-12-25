@@ -1018,6 +1018,7 @@ els.saveOpnameBtn?.addEventListener("click", async () => {
     // 1. Update lokal agar UI langsung berubah
     const items = getInventory();
     const idx = items.findIndex((it) => it.code === code);
+    const foundItem = idx >= 0 ? items[idx] : {};
     if (idx >= 0) {
       items[idx].stock = physicalStock;
       saveInventory(items);
@@ -1028,6 +1029,9 @@ els.saveOpnameBtn?.addEventListener("click", async () => {
       action: "saveOpname",
       token: session.token,
       code,
+      name: foundItem.name || code,
+      unit: foundItem.unit || "Pcs",
+      minStock: foundItem.minStock || 10,
       physicalStock,
       note,
       officer: session.username
