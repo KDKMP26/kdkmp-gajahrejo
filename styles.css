@@ -799,6 +799,9 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 18px
     border-right: 1px solid #e5e7eb;
     box-shadow: none;
   }
+  .sidebar-header {
+    display: none;
+  }
   .sidebar-overlay {
     display: none !important;
   }
